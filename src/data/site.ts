@@ -212,13 +212,13 @@ export const projects: Project[] = [
     kicker: "Concurrent Go proxy",
     headline: "One OpenAI-shaped endpoint, every provider behind it.",
     year: "2026",
-    status: "v1.0.0",
+    status: "v1.0.1",
     body: [
       "An application that talks to OpenAI directly is married to OpenAI: its key sits in that application's config, its retries are that application's problem, and nobody can say what it costs. Six applications means six of each. The gateway takes it over. One endpoint, one set of revocable keys, and the messy parts written once: routing by model prefix, streaming, failover, a rate limiter shared across replicas, caching and metrics. Any OpenAI client works unchanged by pointing its base URL at it.",
       "Each vendor speaks its own dialect, so every provider package owns its translation and none of that vocabulary escapes it, a rule Go turns into a compile error rather than a convention. The parts worth arguing about are the failure paths: only retryable errors fail over, backoff is jittered so a thousand clients do not retry in unison, a circuit breaker pulls a bad provider out and lets exactly one probe decide when it is back, and identical concurrent requests collapse into a single upstream call. It builds and tests itself offline against a fake upstream that speaks both dialects and misbehaves on request.",
     ],
     metrics: [
-      { value: "v1.0.0", label: "released, with SBOM and provenance" },
+      { value: "v1.0.1", label: "released, with SBOM and provenance" },
       { value: "49", label: "smoke checks, no API key needed" },
       { value: "scratch", label: "base image: no shell, no libc" },
     ],
