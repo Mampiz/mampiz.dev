@@ -522,27 +522,6 @@ export const archive = [
     year: "2026",
     url: "https://github.com/Mampiz/idp-demo-service",
   },
-  {
-    name: "multichannelchat",
-    note: "A multi-channel chat server and client: sockets, channels, commands.",
-    lang: "Python",
-    year: "2024",
-    url: "https://github.com/Mampiz/multichannelchat",
-  },
-  {
-    name: "xgram",
-    note: "",
-    lang: "TypeScript",
-    year: "2024",
-    url: "https://github.com/Mampiz/xgram",
-  },
-  {
-    name: "Robocode",
-    note: "",
-    lang: "Java",
-    year: "2024",
-    url: "https://github.com/Mampiz/Robocode",
-  },
 ];
 
 export const nav = [
