@@ -331,8 +331,35 @@ export const heroStats = [
  * listed: an open pull request is a request, not a contribution.
  */
 export const upstream = {
-  blurb: "Two merged. The maintainers did not have to say yes.",
+  blurb: "Five merged. The maintainers did not have to say yes.",
   items: [
+    {
+      project: "kubebuilder",
+      org: "kubernetes-sigs",
+      number: 6207,
+      title: "edit --license keeps the Makefile header file in step",
+      note: "`kubebuilder edit --license none` deleted the boilerplate file while the Makefile still pointed at it. The edit now updates both.",
+      url: "https://github.com/kubernetes-sigs/kubebuilder/pull/6207",
+      date: "Dec 2026",
+    },
+    {
+      project: "opa",
+      org: "open-policy-agent",
+      number: 9599,
+      title: "opa fmt keeps the indentation after a comment",
+      note: "A comment in the middle of a `with` chain made the formatter lose the indentation of what followed.",
+      url: "https://github.com/open-policy-agent/opa/pull/9599",
+      date: "Nov 2026",
+    },
+    {
+      project: "kubebuilder",
+      org: "kubernetes-sigs",
+      number: 6218,
+      title: "Go scaffold moved to controller-runtime v0.25.3",
+      note: "Bumped the dependency in the go/v4 scaffold and regenerated the samples.",
+      url: "https://github.com/kubernetes-sigs/kubebuilder/pull/6218",
+      date: "Nov 2026",
+    },
     {
       project: "kubebuilder",
       org: "kubernetes-sigs",
