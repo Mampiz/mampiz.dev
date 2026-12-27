@@ -22,7 +22,7 @@ export const demos: Record<string, { what: string; lead: string; note: string }>
   },
   birdvision: {
     what: "my final degree project",
-    lead: "Analysing a video is slow, so nobody should pay for it twice. Run a clip, run it again, then change a setting and see what counts as new work.",
-    note: "The SHA-256 fingerprints are computed in your browser and your file never leaves it. The detection model does not run here, only in the live demo.",
+    lead: "This is the model at work on real footage. Raise the confidence and watch the doubtful sightings drop out, then analyse the same clip twice and see the second one cost nothing.",
+    note: "The boxes and confidences come from real runs. The model does not run on this page, only in the live demo. The fingerprints are real SHA-256 and your own video never leaves the browser.",
   },
 };

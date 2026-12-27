@@ -18,7 +18,7 @@ import { single, SINGLE_BOX } from "../../lib/city";
     <template data-pod>
       <button type="button" class="pod" aria-label="Knock down this replica">
         <svg viewBox={SINGLE_BOX} aria-hidden="true">
-          <path class="walls" d={single.walls} /><path class="roof" d={single.roof} /><path class="yard" d={single.yard} /><path class="garden" d={single.garden} />
+          <path class="left" d={single.left} /><path class="front" d={single.front} /><path class="right" d={single.right} /><path class="roof" d={single.roof} /><path class="yard" d={single.yard} /><path class="garden" d={single.garden} />
         </svg>
       </button>
     </template>
@@ -36,14 +36,18 @@ import { single, SINGLE_BOX } from "../../lib/city";
   .pod svg { display: block; width: 100%; max-width: 5.4rem; }
   .pod path { stroke: var(--c-draw); stroke-width: 2; stroke-linejoin: round; }
   .pod .roof { fill: var(--c-accent); }
-  .pod .walls, .pod .yard { fill: var(--c-accent-deep); }
+  .pod .left { fill: var(--c-accent-lit); }
+  .pod .front { fill: var(--c-accent-deep); }
+  .pod .right, .pod .yard { fill: var(--c-accent-dark); }
   .pod .garden { fill: var(--c-garden); }
   .pod:hover .roof { fill: var(--c-accent-soft); }
   .pod.is-extra .roof { fill: var(--c-roof); }
-  .pod.is-extra .walls, .pod.is-extra .yard { fill: var(--c-wall); }
+  .pod.is-extra .left { fill: var(--c-lit); }
+  .pod.is-extra .front { fill: var(--c-wall); }
+  .pod.is-extra .right, .pod.is-extra .yard { fill: var(--c-shadow); }
   .pod.is-gone { pointer-events: none; }
   .pod.is-gone path { fill: transparent; stroke: var(--c-accent-deep); stroke-dasharray: 6 6; }
-  .pod.is-gone .walls, .pod.is-gone .yard, .pod.is-gone .garden { opacity: 0; }
+  .pod.is-gone .left, .pod.is-gone .front, .pod.is-gone .right, .pod.is-gone .yard, .pod.is-gone .garden { opacity: 0; }
   @media (prefers-reduced-motion: no-preference) {
     .pod:not(.is-gone) svg { animation: pod-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
     @keyframes pod-in { from { opacity: 0; transform: translateY(10px); } }

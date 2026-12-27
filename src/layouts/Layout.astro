@@ -34,7 +34,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? "https://example.com
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(asset("og.png"), canonical)} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#eff2ee" />
+    <meta name="theme-color" content="#e9f0ec" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -44,14 +44,35 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? "https://example.com
     />
 
     <script is:inline>
-      // Applied before first paint so the page never flashes the wrong theme.
+      // Runs before first paint. The light follows the clock in Barcelona, with
+      // sunrise and sunset by month; a visitor's own choice lasts for the visit.
       (function () {
+        var root = document.documentElement;
+        var sky = { light: "#e9f0ec", dusk: "#fbd9c0", dark: "#101a2a" };
+        window.setLight = function (name) {
+          root.dataset.theme = name;
+          document.querySelector('meta[name="theme-color"]').content = sky[name];
+        };
+        var chosen = null;
         try {
-          var theme = localStorage.getItem("theme");
-          if (theme) document.documentElement.dataset.theme = theme;
+          chosen = sessionStorage.getItem("light");
         } catch (e) {
-          /* private mode: keep the light default */
+          /* private mode: the clock decides */
         }
+        if (!sky[chosen]) {
+          var now = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Europe/Madrid", month: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23",
+          }).formatToParts(new Date()).reduce(function (all, part) {
+            all[part.type] = Number(part.value);
+            return all;
+          }, {});
+          var hour = now.hour + now.minute / 60;
+          var rise = [8.2, 7.8, 7, 7.2, 6.5, 6.3, 6.5, 7, 7.5, 8, 7.6, 8.1][now.month - 1];
+          var set = [17.7, 18.3, 18.9, 20.4, 20.9, 21.4, 21.3, 20.7, 19.9, 19, 17.5, 17.4][now.month - 1];
+          var dusk = Math.abs(hour - rise) < 0.6 || (hour > set - 1 && hour < set + 0.7);
+          chosen = dusk ? "dusk" : hour > rise && hour < set ? "light" : "dark";
+        }
+        window.setLight(chosen);
       })();
     </script>
 
@@ -80,21 +101,28 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? "https://example.com
     <slot />
 
     <script>
-      // Theme toggle
+      // The button in the header moves the day along.
       const root = document.documentElement;
-      document
-        .querySelectorAll<HTMLButtonElement>("[data-theme-toggle]")
-        .forEach((button) => {
-          button.addEventListener("click", () => {
-            const next = root.dataset.theme === "light" ? "dark" : "light";
-            root.dataset.theme = next;
-            try {
-              localStorage.setItem("theme", next);
-            } catch (e) {
-              /* nothing to persist to */
-            }
-          });
-        });
+      const order = ["light", "dusk", "dark"] as const;
+      const names = { light: "day", dusk: "dusk", dark: "night" };
+      const button = document.querySelector<HTMLButtonElement>("[data-light]");
+      const following = () => order[(order.indexOf(root.dataset.theme as (typeof order)[number]) + 1) % order.length];
+      const tell = () => {
+        const text = `Change the light to ${names[following()]}`;
+        button?.setAttribute("aria-label", text);
+        if (button) button.title = text;
+      };
+      tell();
+      button?.addEventListener("click", () => {
+        const next = following();
+        window.setLight(next);
+        tell();
+        try {
+          sessionStorage.setItem("light", next);
+        } catch (e) {
+          /* nothing to persist to */
+        }
+      });
 
       // The Konami code opens the hidden game. Skipped on the game itself,
       // where the arrow keys belong to the snake.

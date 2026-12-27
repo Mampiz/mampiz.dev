@@ -1,16 +1,17 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
-   Tokens. The page takes its colours from the drawing: grey paving stone,
-   roof-tile orange for anything that matters, courtyard green for healthy.
+   Tokens. The page takes its colours from the drawing, and the drawing takes
+   its light from the hour in Barcelona: day, dusk or night. The script in
+   Layout.astro picks one before the first paint.
 --------------------------------------------------------------------------- */
 
 :root,
 :root[data-theme="light"] {
-  --c-bg: #eff2ee;
+  --c-bg: #e9f0ec;
   --c-surface: #ffffff;
-  --c-surface-2: #e4e9e3;
-  --c-line: #c9d1ca;
+  --c-surface-2: #dbe6e0;
+  --c-line: #bfcec6;
   --c-text: #18211d;
   --c-dim: #46534c;
   --c-mute: #5d6963;
@@ -24,36 +25,89 @@
 
   --c-draw: #26302b;
   --c-roof: #ffffff;
-  --c-wall: #d9e0d9;
+  --c-roof-1: #f8cdb0;
+  --c-roof-2: #fcebda;
+  --c-lit: #f1f5f1;
+  --c-wall: #d5e0da;
+  --c-shadow: #b6c8c3;
+  --c-window: #6f877f;
+  --c-portal: #26302b;
+  --c-accent-lit: #dc5023;
+  --c-accent-dark: #a53512;
+  --c-accent-window: #ffd9c4;
   --c-hover: #fbe0d6;
-  --c-garden: #b9dabd;
-  --c-tree: #5f9f78;
+  --c-garden: #a6d6ab;
+  --c-tree: #4a966c;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dusk"] {
+  --c-bg: #fbd9c0;
+  --c-surface: #fff6ec;
+  --c-surface-2: #f3c9ac;
+  --c-line: #dcae92;
+  --c-text: #2b1a2c;
+  --c-dim: #583f52;
+  --c-mute: #6d5063;
+  --c-accent: #ef5f30;
+  --c-accent-deep: #c2431a;
+  --c-accent-ink: #1b0f09;
+  --c-accent-soft: #ffd3b8;
+  --c-ok: #1c5f3f;
+  --c-ok-soft: #cfe3c4;
+  --c-bad: #96240b;
+
+  --c-draw: #3b2740;
+  --c-roof: #fff3e6;
+  --c-roof-1: #ffd9ac;
+  --c-roof-2: #fbdcd6;
+  --c-lit: #ffdcb4;
+  --c-wall: #e4b9b0;
+  --c-shadow: #b18fb0;
+  --c-window: #7d5478;
+  --c-portal: #3b2740;
+  --c-accent-lit: #dc5023;
+  --c-accent-dark: #a53512;
+  --c-accent-window: #ffd9c4;
+  --c-hover: #ffd3b8;
+  --c-garden: #9cc79c;
+  --c-tree: #558f66;
 
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --c-bg: #111a17;
-  --c-surface: #1a2622;
-  --c-surface-2: #24322d;
-  --c-line: #35453f;
-  --c-text: #edf2ee;
-  --c-dim: #b3c0b9;
-  --c-mute: #93a29a;
+  --c-bg: #101a2a;
+  --c-surface: #19263a;
+  --c-surface-2: #22324a;
+  --c-line: #33465f;
+  --c-text: #eef2f8;
+  --c-dim: #b6c3d4;
+  --c-mute: #94a4b9;
   --c-accent: #f47043;
   --c-accent-deep: #b9481f;
   --c-accent-ink: #1b0f09;
-  --c-accent-soft: #47281c;
+  --c-accent-soft: #4a2c26;
   --c-ok: #84d0a2;
-  --c-ok-soft: #1f4433;
+  --c-ok-soft: #1c4a43;
   --c-bad: #ff9a78;
 
-  --c-draw: #7f968b;
-  --c-roof: #1f2d28;
-  --c-wall: #15201c;
-  --c-hover: #47281c;
-  --c-garden: #2c5a45;
-  --c-tree: #438064;
+  --c-draw: #7389a6;
+  --c-roof: #22314a;
+  --c-roof-1: #2a3a55;
+  --c-roof-2: #1d2b42;
+  --c-lit: #1c2a41;
+  --c-wall: #162236;
+  --c-shadow: #0b1320;
+  --c-window: #ffcf70;
+  --c-portal: #ffcf70;
+  --c-accent-lit: #d2592c;
+  --c-accent-dark: #8c3413;
+  --c-accent-window: #ffe2a6;
+  --c-hover: #4a2c26;
+  --c-garden: #25584f;
+  --c-tree: #3f8572;
 
   color-scheme: dark;
 }

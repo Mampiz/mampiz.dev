@@ -1,91 +1,202 @@
 ---
 import { asset } from "../../lib/url";
+import { clips } from "../../data/birds";
 ---
 
-<div class="demo" data-demo="birds">
-  <div class="demo-part grid gap-5 sm:grid-cols-[11rem_1fr]">
-    <figure>
-      <img src={asset("media/bird-trough.webp")} width="304" height="304" loading="lazy" class="w-full max-sm:max-w-[15rem] rounded-[5px]" alt="A drinking trough seen from a camera, with a robin and a great tit boxed and named by the model" />
-      <figcaption class="mt-2 text-sm text-mute">A real result: a robin at 95.0% and a great tit at 84.2%.</figcaption>
-    </figure>
-    <div class="grid content-start gap-4">
-      <label class="field">
-        Clip
-        <select data-clip>
-          <option value="trough">trough-morning.mp4 (sample)</option>
-          <option value="branch">branch-evening.mp4 (sample)</option>
-          <option value="own" hidden disabled>Your file</option>
-        </select>
-      </label>
-      <label class="field"><span>Minimum confidence: <output data-conf-out>25%</output></span>
-        <input type="range" min="0.05" max="0.95" step="0.05" value="0.25" data-conf /></label>
-      <label class="field">
-        Analyse
-        <select data-stride><option value="1">every frame</option><option value="2" selected>every 2nd frame</option><option value="5">every 5th frame</option></select>
-      </label>
-      <div class="flex flex-wrap gap-2">
-        <button type="button" class="btn btn-primary" data-run>Analyse clip</button>
-        <label class="btn cursor-pointer focus-within:outline-3 focus-within:outline-accent">Use my own file<input type="file" class="sr-only" data-file /></label>
+<div class="demo" data-demo="birds" data-media={asset("media/")} data-clips={JSON.stringify(clips)}>
+  <div class="feed">
+    <video data-video muted loop playsinline preload="none" width="960" height="540" aria-label="Birds at a drinking trough, boxed and named by the model"></video>
+    <button type="button" class="btn btn-small" data-play>Play</button>
+  </div>
+  <div class="demo-part grid gap-5">
+    <fieldset>
+      <legend class="sr-only">Clip</legend>
+      <div class="grid gap-2 sm:grid-cols-2">
+        {clips.map((c, i) => (
+          <label class="pick">
+            <input type="radio" name="bird-clip" value={c.id} checked={i === 0} class="sr-only" />
+            <b>{c.title}</b>
+            <small>{c.sub}</small>
+          </label>
+        ))}
       </div>
+    </fieldset>
+    <div>
+      <label class="field"><span>Minimum confidence: <output class="font-semibold" data-conf-out>25%</output></span>
+        <input type="range" min="0.25" max="0.95" step="0.01" value="0.25" data-conf /></label>
+      <div class="mt-3 grid gap-3" data-species></div>
+    </div>
+    <div class="flex flex-wrap items-end gap-3">
+      <label class="field min-w-[12rem] flex-1">
+        Run the model on
+        <select data-stride><option value="1">every frame</option><option value="5" selected>every 5th frame</option><option value="15">every 15th frame</option></select>
+      </label>
+      <button type="button" class="btn btn-primary" data-run>Analyse clip</button>
+      <label class="btn cursor-pointer focus-within:outline-3 focus-within:outline-accent">Use my own video<input type="file" accept="video/*" class="sr-only" data-file /></label>
     </div>
   </div>
   <div class="demo-part">
-    <p class="demo-title" data-status aria-live="polite">Nothing analysed yet</p>
-    <div class="mt-3 h-2 overflow-hidden rounded-[2px] bg-surface-2" aria-hidden="true"><div class="h-full w-0 bg-accent" data-bar></div></div>
+    <p class="demo-title min-h-[2.9em]" data-status aria-live="polite">Nothing analysed yet</p>
+    <div class="h-2 overflow-hidden rounded-[2px] bg-surface-2" aria-hidden="true"><div class="h-full w-0 bg-accent" data-bar></div></div>
     <p class="demo-title mb-2 mt-4">Finished jobs, newest first</p>
-    <ol class="demo-log" data-log><li>None yet</li></ol>
+    <ol class="demo-log !min-h-[4.8rem]" data-log><li>None yet</li></ol>
   </div>
 </div>
 
+<style is:global>
+  .feed { position: relative; background: #0d1512; border-bottom: 1px solid var(--c-line); }
+  .feed video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+  .feed .btn { position: absolute; right: 0.75rem; top: 0.75rem; }
+  .sight { display: grid; grid-template-columns: 6.2rem 1fr; gap: 0 0.75rem; align-items: center; }
+  .sight small { grid-column: 2; color: var(--c-mute); font-size: 0.875rem; }
+  .sight .axis { position: relative; height: 1.5rem; border-bottom: 1.5px solid var(--c-line); }
+  .sight .axis i { position: absolute; bottom: 0.2rem; width: 0.8rem; height: 0.8rem; margin-left: -0.4rem; border: 1.5px solid var(--c-draw); border-radius: 50%; background: var(--c-tree); }
+  .sight .axis i.out { background: transparent; border-style: dashed; opacity: 0.6; }
+  .sight .axis u { position: absolute; top: 0; bottom: -0.3rem; width: 2px; margin-left: -1px; background: var(--c-accent-deep); }
+</style>
+
 <script>
   import { fileDigest, jobKey } from "../../lib/demos/jobs";
+  import type { clips as Clips } from "../../data/birds";
 
   const root = document.querySelector<HTMLElement>('[data-demo="birds"]');
   if (root) {
     const el = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
-    const clip = el<HTMLSelectElement>("[data-clip]");
+    const clips = JSON.parse(root.dataset.clips!) as typeof Clips;
+    const video = el<HTMLVideoElement>("[data-video]");
+    const play = el<HTMLButtonElement>("[data-play]");
     const conf = el<HTMLInputElement>("[data-conf]");
     const stride = el<HTMLSelectElement>("[data-stride]");
     const file = el<HTMLInputElement>("[data-file]");
     const run = el<HTMLButtonElement>("[data-run]");
+    const species = el("[data-species]");
     const status = el("[data-status]");
     const bar = el("[data-bar]");
     const log = el("[data-log]");
+    const LOW = 25;
     const LIMIT = 200 * 1024 * 1024;
     const done = new Map<string, { label: string; hits: number }>();
     const digests = new Map<string, Promise<string>>();
-    for (const name of ["trough", "branch"]) digests.set(name, fileDigest(new TextEncoder().encode(`${name} sample clip`)));
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let current = clips[0].id;
+    let own: { name: string; url: string } | null = null;
+    let near = false;
+    // The visitor's own choice wins over playing on arrival.
+    let paused = still;
 
-    const list = () =>
-      log.replaceChildren(
-        ...[...done].reverse().slice(0, 5).map(([key, job]) =>
-          Object.assign(document.createElement("li"), { textContent: `${key.slice(0, 12)} ${job.label}${job.hits ? `, reused ${job.hits}x` : ""}` }),
-        ),
+    const make = (tag: string, props: object = {}, ...kids: Node[]) => {
+      const node = Object.assign(document.createElement(tag), props);
+      node.append(...kids);
+      return node;
+    };
+
+    const drawSpecies = () => {
+      const floor = Math.round(Number(conf.value) * 100);
+      el("[data-conf-out]").textContent = `${floor}%`;
+      const clip = clips.find((c) => c.id === current);
+      if (!clip) {
+        species.replaceChildren(make("p", { className: "text-sm text-mute", textContent: "Your video plays without boxes, because the model does not run on this page." }));
+        return;
+      }
+      const at = (n: number) => `${((n - LOW) / (100 - LOW)) * 100}%`;
+      species.replaceChildren(
+        ...clip.species.map((s) => {
+          const axis = make("div", { className: "axis" });
+          axis.setAttribute("aria-hidden", "true");
+          for (const n of s.seen) {
+            const dot = make("i", { className: n < floor ? "out" : "" });
+            dot.style.left = at(n);
+            axis.append(dot);
+          }
+          const line = make("u");
+          line.style.left = at(floor);
+          axis.append(line);
+          const kept = s.seen.filter((n) => n >= floor).length;
+          return make("div", { className: "sight" }, make("b", { className: "font-semibold", textContent: s.name }), axis,
+            make("small", { textContent: kept ? `${kept} of ${s.seen.length} readings kept` : "Not reported at this confidence" }));
+        }),
       );
+    };
 
-    conf.addEventListener("input", () => (el("[data-conf-out]").textContent = `${Math.round(Number(conf.value) * 100)}%`));
+    const source = () => (current === "own" ? own!.url : `${root.dataset.media}bird-${current}.mp4`);
+    const load = () => {
+      if (!near) return;
+      video.poster = current === "own" ? "" : `${root.dataset.media}bird-${current}.jpg`;
+      video.src = source();
+      if (!paused) video.play().catch(() => {});
+    };
+    video.addEventListener("play", () => (play.textContent = "Pause"));
+    video.addEventListener("pause", () => (play.textContent = "Play"));
+    play.addEventListener("click", () => {
+      paused = !video.paused;
+      if (paused) video.pause();
+      else video.play().catch(() => {});
+    });
+
+    // Nothing is downloaded until the demo is close, and it only plays on screen.
+    new IntersectionObserver((entries, watcher) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      watcher.disconnect();
+      near = true;
+      load();
+    }, { rootMargin: "500px" }).observe(video);
+    new IntersectionObserver(([entry]) => {
+      if (!near) return;
+      if (!entry.isIntersecting) video.pause();
+      else if (!paused) video.play().catch(() => {});
+    }, { threshold: 0.25 }).observe(video);
+
+    root.querySelectorAll<HTMLInputElement>('[name="bird-clip"]').forEach((radio) =>
+      radio.addEventListener("change", () => {
+        current = radio.value;
+        drawSpecies();
+        load();
+      }),
+    );
+    conf.addEventListener("input", drawSpecies);
 
     file.addEventListener("change", () => {
       const picked = file.files?.[0];
       if (!picked) return;
       if (picked.size > LIMIT) {
-        status.textContent = "That file is over 200 MB. Pick a smaller one, any type works.";
+        status.textContent = "That video is over 200 MB. Pick a shorter one.";
         return;
       }
-      const own = clip.querySelector<HTMLOptionElement>('[value="own"]')!;
-      own.hidden = own.disabled = false;
-      own.textContent = picked.name;
-      clip.value = "own";
+      if (own) URL.revokeObjectURL(own.url);
+      own = { name: picked.name, url: URL.createObjectURL(picked) };
+      current = "own";
       digests.set("own", picked.arrayBuffer().then(fileDigest));
-      status.textContent = "File ready. It stays in this browser.";
+      root.querySelectorAll<HTMLInputElement>('[name="bird-clip"]').forEach((r) => (r.checked = false));
+      drawSpecies();
+      load();
+      status.textContent = "Video ready. It stays in this browser.";
     });
+
+    const digest = (id: string) => {
+      if (!digests.has(id))
+        digests.set(id, fetch(`${root.dataset.media}bird-${id}.mp4`).then((r) => {
+          if (!r.ok) throw new Error(String(r.status));
+          return r.arrayBuffer();
+        }).then(fileDigest));
+      return digests.get(id)!;
+    };
+
+    const list = () =>
+      log.replaceChildren(
+        ...[...done].reverse().slice(0, 4).map(([key, job]) =>
+          make("li", { textContent: `${key.slice(0, 12)} ${job.label}${job.hits ? `, reused ${job.hits}x` : ""}` }),
+        ),
+      );
 
     run.addEventListener("click", async () => {
       if (run.dataset.busy) return;
       run.dataset.busy = "1";
+      const id = current;
+      const name = id === "own" ? own!.name : `${id}.mp4`;
+      const label = `${name} at ${Math.round(Number(conf.value) * 100)}%, ${stride.selectedOptions[0].textContent}`;
+      const settings = [Number(conf.value), Number(stride.value)] as const;
       try {
-        const label = `${clip.selectedOptions[0].textContent!.replace(" (sample)", "")} at ${Math.round(Number(conf.value) * 100)}%, ${stride.selectedOptions[0].textContent}`;
-        const key = await jobKey(await digests.get(clip.value)!, Number(conf.value), Number(stride.value));
+        const key = await jobKey(await digest(id), ...settings);
         const known = done.get(key);
         if (known) {
           known.hits += 1;
@@ -98,14 +209,16 @@ import { asset } from "../../lib/url";
             await new Promise((next) => setTimeout(next, 80));
           }
           done.set(key, { label, hits: 0 });
-          status.textContent = "Finished. Run it again without changing anything";
+          status.textContent = "Finished. Analyse it again without changing anything";
         }
         list();
       } catch {
-        status.textContent = "This browser could not read that file. Pick another one or use a sample.";
+        digests.delete(id);
+        status.textContent = "That video could not be read. Try again, or pick another one.";
       } finally {
         delete run.dataset.busy;
       }
     });
+    drawSpecies();
   }
 </script>
