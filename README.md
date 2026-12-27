@@ -5,6 +5,10 @@ rebuilds any block you knock down, and each project comes with a small working
 model you can break: the operator repairs drift, the gateway opens its circuit,
 the admission check refuses a genuine signature from the wrong workflow.
 
+Each project also acts itself out on its block of the city. By provenance-gate
+there is a barrier: one taxi is let in and the next one is turned away. The page
+opens in daylight or at night depending on the time in Barcelona.
+
 ![The front page](public/og.png)
 
 Built with [Astro](https://astro.build) and Tailwind CSS v4, with no client
@@ -17,7 +21,7 @@ npm install
 npm run dev      # http://localhost:4321/mampiz.dev
 npm run build    # static output in dist/
 npm run preview  # serve dist/ exactly as it will be deployed
-npm test         # checks the logic behind the working models
+npm test         # checks the working models and the taxi routes
 ```
 
 Node 22 or newer.
@@ -30,10 +34,11 @@ src/
   data/demos.ts     the introduction and scope note of each working model
   data/cv.ts        the extra lines the CV needs
   lib/city.ts       the geometry of the drawing
+  lib/taxi.ts       the taxis, their routes and the barrier
   lib/demos/        the logic of each model, ported from the real project
   components/       header, footer, drawing, project section, models
   pages/            home, cv, cv.txt, the snake game, 404
-tests/              tests for lib/demos
+tests/              tests for lib/demos and lib/taxi
 ```
 
 A project is one object in the `projects` array, one entry in `demos.ts`, one

@@ -98,6 +98,14 @@ export const crossings = (() => {
   return open;
 })();
 
+/**
+ * The street with the barrier. One taxi goes round and round the block beside
+ * it, and the rest keep away, so nobody queues behind a taxi that is refused.
+ */
+export const GATE: Pt = [1.95, 3.385];
+const ROUND: Pt[] = [[1, 4], [1, 3], [2, 3], [2, 4]];
+const guarded = (a: Pt, b: Pt) => [key(...a), key(...b)].sort().join(" ") === "1,3 2,3";
+
 const point = ([u, v]: Pt): Pt => [u + LANE, v + LANE];
 export type Pose = { at: Pt; angle: number };
 const RADIUS = 0.17;
@@ -111,7 +119,10 @@ export class Drive {
   private along = 0;
   private random: () => number;
 
-  constructor(from: Pt, to: Pt, random: () => number = Math.random) {
+  private round: boolean;
+
+  constructor(from: Pt, to: Pt, round = false, random: () => number = Math.random) {
+    this.round = round;
     this.from = from;
     this.to = to;
     this.random = random;
@@ -120,8 +131,13 @@ export class Drive {
 
   private choose(): Pt {
     const [a, b] = this.to;
+    if (this.round) {
+      const i = ROUND.findIndex(([u, v]) => u === a && v === b);
+      const [one, other] = [ROUND[(i + 1) % 4], ROUND[(i + 3) % 4]];
+      return key(...one) === key(...this.from) ? other : one;
+    }
     const ahead: Pt = [a - this.from[0], b - this.from[1]];
-    const ways = STEPS.filter(([x, y]) => !(x === -ahead[0] && y === -ahead[1]) && crossings.has(key(a + x, b + y)));
+    const ways = STEPS.filter(([x, y]) => !(x === -ahead[0] && y === -ahead[1]) && crossings.has(key(a + x, b + y)) && !guarded(this.to, [a + x, b + y]));
     const straight = ways.find(([x, y]) => x === ahead[0] && y === ahead[1]);
     const [x, y] = straight && this.random() < 0.55 ? straight : ways[Math.floor(this.random() * ways.length)];
     return [a + x, b + y];
@@ -138,6 +154,14 @@ export class Drive {
   /** Still on the crossing behind. */
   get leaving(): boolean {
     return this.along < RADIUS * 1.5;
+  }
+
+  /** Go back the way it came. */
+  turnBack(): void {
+    [this.from, this.to] = [this.to, this.from];
+    this.along = 1 - this.along;
+    this.before = null;
+    this.next = this.choose();
   }
 
   move(distance: number): void {
@@ -171,9 +195,9 @@ export class Drive {
 }
 
 /** Where the taxis start. Some are free, and show it with a green light. */
-const STARTS: { from: Pt; to: Pt; free: boolean }[] = [
+const STARTS: { from: Pt; to: Pt; free: boolean; round?: boolean }[] = [
   { from: [1, -1], to: [2, -1], free: true },
-  { from: [0, 2], to: [0, 3], free: false },
+  { from: [1, 4], to: [1, 3], free: false, round: true },
   { from: [4, -2], to: [4, -3], free: true },
   { from: [-1, 6], to: [0, 6], free: true },
   { from: [5, 1], to: [5, 0], free: false },

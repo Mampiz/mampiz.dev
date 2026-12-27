@@ -23,6 +23,6 @@ export const demos: Record<string, { what: string; lead: string; note: string }>
   birdvision: {
     what: "my final degree project",
     lead: "This is the model at work on real footage. Raise the confidence and watch the doubtful sightings drop out, then analyse the same clip twice and see the second one cost nothing.",
-    note: "The boxes and confidences come from real runs. The model does not run on this page, only in the live demo. The fingerprints are real SHA-256 and your own video never leaves the browser.",
+    note: "The boxes and confidences come from real runs, with the species named in Catalan. The model does not run on this page, only in the live demo. The fingerprints are real SHA-256 and your own video never leaves the browser.",
   },
 };

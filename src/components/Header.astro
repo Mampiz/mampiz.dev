@@ -1,17 +1,18 @@
 ---
+import Logo from "./Logo.astro";
 import { person } from "../data/site";
 import { asset, siteBase } from "../lib/url";
 
 const links = [
-  { label: "Experience", href: `${siteBase}/#experience` },
   { label: "Projects", href: `${siteBase}/#work` },
+  { label: "Experience", href: `${siteBase}/#experience` },
   { label: "CV", href: asset("cv") },
 ];
 ---
 
 <header class="shell relative z-10 flex items-center justify-between gap-4 py-5">
   <a href={`${siteBase}/`} class="flex items-center gap-2.5 font-semibold">
-    <img src={asset("favicon.svg")} alt="" width="30" height="30" />
+    <Logo />
     <span class="max-sm:sr-only">{person.short}</span>
   </a>
   <nav class="flex items-center gap-1 sm:gap-3" aria-label="Main">

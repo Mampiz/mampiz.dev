@@ -1,0 +1,24 @@
+---
+/** Josep in the hood from the photo at the bottom of the page. Blinks now and then. */
+---
+
+<svg class="logo" viewBox="0 0 64 64" width="38" height="38" aria-hidden="true">
+  <rect width="64" height="64" rx="14" fill="#ffd21f" />
+  <path d="M2 64C3 55 11 52 14 47C9 40 8 30 11 21C14 11 23 5 32 4C41 5 50 11 53 21C56 30 55 40 50 47C53 52 61 55 62 64Z" fill="#121212" />
+  <path d="M18 32C18 21 24 14.5 32 14.5S46 21 46 32C46 43 40 51 32 51S18 43 18 32Z" fill="#fff" />
+  <path d="M17 33C16 20 23 13 32 13S48 20 47 33C44 32 42 29 41 26C39 30 35 31.5 31 31C32 29.5 32.5 28 32.5 26.5C29 31 23 33.5 17 33Z" fill="#121212" />
+  <path class="eyes" d="M26 37v4M38 37v4" stroke="#121212" stroke-width="4" stroke-linecap="round" />
+  <path d="M25.500 56v8M38.500 56v8" stroke="#fff" stroke-width="2.600" stroke-linecap="round" />
+</svg>
+
+<style>
+  .logo { border-radius: 8px; }
+  .eyes { transform-origin: 32px 39px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .eyes { animation: blink 6s infinite; }
+    @keyframes blink {
+      0%, 95%, 100% { transform: none; }
+      97.500% { transform: scaleY(0.1); }
+    }
+  }
+</style>

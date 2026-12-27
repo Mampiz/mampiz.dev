@@ -57,8 +57,42 @@ const demo = {
       </ul>
     </nav>
 
-    <section id="experience">
-      <div class="shell section pb-0!">
+    <section class="shell section grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]" aria-labelledby="upstream">
+      <div>
+        <h2 id="upstream" class="title">Code other projects accepted</h2>
+        <p class="mt-5 max-w-[32rem] text-dim">
+          Five of my pull requests are merged into tools that platform teams use every day.
+          Pick one to read the change and its review.
+        </p>
+      </div>
+      <ul>
+        {upstream.items.map((pr) => (
+          <li class="border-t py-4 last:border-b">
+            <a class="group block" href={pr.url}>
+              <span class="flex flex-wrap justify-between gap-x-4"><b class="font-semibold">{pr.org}/{pr.project} #{pr.number}</b><span class="text-mute">{pr.date}</span></span>
+              <span class="mt-0.5 block text-dim group-hover:underline group-hover:decoration-accent group-hover:decoration-2 group-hover:underline-offset-4">{pr.title}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="work" aria-labelledby="work-title">
+      <div class="shell pb-14">
+        <h2 id="work-title" class="title">Five projects you can break from here</h2>
+        <p class="mt-5 max-w-[40rem] text-dim">
+          Next to each one there is a small working model of the part I found most interesting.
+          Press things. The full code is on GitHub.
+        </p>
+      </div>
+      {projects.map((p) => {
+        const Demo = demo[p.slug];
+        return <Project project={p}><Demo /></Project>;
+      })}
+    </section>
+
+    <section id="experience" class="border-t">
+      <div class="shell section">
         <h2 class="title">Experience</h2>
         <ol class="mt-10">
           {experience.map((job) => (
@@ -99,40 +133,6 @@ const demo = {
           ))}
         </dl>
       </div>
-    </section>
-
-    <section class="shell section grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]" aria-labelledby="upstream">
-      <div>
-        <h2 id="upstream" class="title">Code other projects accepted</h2>
-        <p class="mt-5 max-w-[32rem] text-dim">
-          Five of my pull requests are merged into tools that platform teams use every day.
-          Pick one to read the change and its review.
-        </p>
-      </div>
-      <ul>
-        {upstream.items.map((pr) => (
-          <li class="border-t py-4 last:border-b">
-            <a class="group block" href={pr.url}>
-              <span class="flex flex-wrap justify-between gap-x-4"><b class="font-semibold">{pr.org}/{pr.project} #{pr.number}</b><span class="text-mute">{pr.date}</span></span>
-              <span class="mt-0.5 block text-dim group-hover:underline group-hover:decoration-accent group-hover:decoration-2 group-hover:underline-offset-4">{pr.title}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-
-    <section id="work" aria-labelledby="work-title">
-      <div class="shell pb-14">
-        <h2 id="work-title" class="title">Five projects you can break from here</h2>
-        <p class="mt-5 max-w-[40rem] text-dim">
-          Next to each one there is a small working model of the part I found most interesting.
-          Press things. The full code is on GitHub.
-        </p>
-      </div>
-      {projects.map((p) => {
-        const Demo = demo[p.slug];
-        return <Project project={p}><Demo /></Project>;
-      })}
     </section>
 
     <section id="contact" class="on-yellow border-t">

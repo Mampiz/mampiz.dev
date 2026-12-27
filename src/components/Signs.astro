@@ -1,6 +1,7 @@
 ---
 /**
- * What each project does, acted out on its own roof. Shapes only: the timing is
+ * What each project does, acted out on its own roof. provenance-gate has the
+ * barrier in the street instead, in City.astro. Shapes only: the timing is
  * in the stylesheet below, and stops for people who ask for less motion.
  */
 import { cuboid, roofOf, SITES, spot } from "../lib/city";
@@ -18,9 +19,6 @@ const RING = 0.283;
 const replicas = [-0.17, 0, 0.17].map((a) => cuboid(on(a, RING), 0.052, z, 0.1));
 const floors = [0, 1, 2].map((i) => cuboid(on(RING, 0), 0.07, z + i * 0.075, 0.075));
 const masts = [on(RING, -0.13), on(RING, 0.13)].map(([a, b]) => spot(name, a - u, b - v, z));
-const parcel = cuboid(on(0, RING), 0.045, z, 0.085);
-const [p1, p2, p3, p4] = [[0.205, 0], [0.205, 0.22], [0.361, 0.22], [0.361, 0]].map(([b, h]) => spot(name, 0, b, z + h).join(" "));
-const [lx, ly] = spot(name, 0, RING, z + 0.22);
 const [bx, by] = spot(name, 0, 0, z);
 ---
 
@@ -38,16 +36,6 @@ const [bx, by] = spot(name, 0, 0, z);
       <circle class="lamp" cx={x} cy={y - 32} r="4" />
     </g>
   ))}
-  {name === "provenance-gate" && (
-    <Fragment>
-      {["asks", "refused"].map((k) => (
-        <g class={`bit parcel ${k}`}><path class="l" d={parcel.left} /><path class="r" d={parcel.right} /><path class="t" d={parcel.roof} /></g>
-      ))}
-      <path class="arch" d={`M${p1}L${p2}L${p3}L${p4}`} />
-      <circle class="light" cx={lx} cy={ly} r="4" />
-      <g class="bit parcel passes"><path class="l" d={parcel.left} /><path class="r" d={parcel.right} /><path class="t" d={parcel.roof} /></g>
-    </Fragment>
-  )}
   {name === "birdvision" && (
     <g transform={`translate(${bx} ${by - 24})`}>
       <g class="bird b1">
@@ -68,12 +56,6 @@ const [bx, by] = spot(name, 0, 0, z);
   .city .mast path { fill: none; stroke: var(--c-sign); stroke-width: 1.8; }
   .city .lamp { fill: var(--c-sign); stroke: none; }
   .city .wave { fill: none; stroke: var(--c-sign); stroke-width: 1.8; opacity: 0; transform-box: fill-box; transform-origin: center; }
-  .city .arch { fill: none; stroke: var(--c-sign); stroke-width: 2.4; }
-  .city .light { fill: #2fd46f; stroke: var(--c-taxi-line); }
-  .city .refused .t { fill: var(--c-refused); }
-  .city .refused .l { fill: var(--c-refused-lit); }
-  .city .refused .r { fill: var(--c-refused-dark); }
-  .city .refused, .city .asks { opacity: 0; }
   .city .wing, .city .body { fill: var(--c-bird); stroke: var(--c-bird-line); stroke-width: 1; }
   .city .found { fill: none; stroke: #fff; stroke-width: 1.8; }
   .city .under { stroke: #121212; stroke-width: 4.5; }
@@ -102,38 +84,6 @@ const [bx, by] = spot(name, 0, 0, z);
     @keyframes wave {
       from { opacity: 1; transform: scale(0.4); }
       to { opacity: 0; transform: scale(1.7); }
-    }
-    /* One parcel is let through. The next has a signature too, but not the right one. */
-    .city .asks { animation: asks 10s infinite; }
-    .city .passes { animation: passes 10s infinite; }
-    .city .refused { animation: refused 10s infinite; }
-    .city .light { animation: light 10s infinite; }
-    @keyframes asks {
-      0% { opacity: 0; transform: translate(-22px, -11.700px); }
-      4% { opacity: 1; transform: translate(-22px, -11.700px); }
-      14%, 22% { opacity: 1; transform: translate(-10px, -5.300px); }
-      26% { opacity: 1; transform: none; }
-      26.100%, 100% { opacity: 0; transform: none; }
-    }
-    @keyframes passes {
-      0%, 26% { opacity: 0; transform: none; }
-      26.100% { opacity: 1; transform: none; }
-      36%, 42% { opacity: 1; transform: translate(20px, 10.600px); }
-      46%, 100% { opacity: 0; transform: translate(20px, 10.600px); }
-    }
-    @keyframes refused {
-      0%, 50% { opacity: 0; transform: translate(-22px, -11.700px); }
-      54% { opacity: 1; transform: translate(-22px, -11.700px); }
-      64%, 78% { opacity: 1; transform: translate(-10px, -5.300px); }
-      88% { opacity: 1; transform: translate(-22px, -11.700px); }
-      92%, 100% { opacity: 0; transform: translate(-22px, -11.700px); }
-    }
-    @keyframes light {
-      0%, 17% { fill: var(--c-shadow); }
-      18%, 40% { fill: #2fd46f; }
-      42%, 66% { fill: var(--c-shadow); }
-      67%, 90% { fill: #e23b22; }
-      92%, 100% { fill: var(--c-shadow); }
     }
     .city .bird { offset-path: path("M-40 6A44 16 0 1 1 40 6A44 16 0 1 1 -40 6Z"); offset-rotate: 0deg; animation: fly 11s linear infinite; }
     .city .wing { transform-origin: 0 -1px; animation: flap 0.45s ease-in-out infinite alternate; }

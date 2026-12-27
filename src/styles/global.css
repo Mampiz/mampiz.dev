@@ -34,9 +34,6 @@
   --c-window: #121212;
   --c-pane: #121212;
   --c-star: #ffffff;
-  --c-refused: #ffffff;
-  --c-refused-lit: #e4e4e0;
-  --c-refused-dark: #b9b9b3;
   --c-sign: #ffd21f;
   --c-sign-lit: #ffe680;
   --c-sign-dark: #c79f00;
@@ -100,9 +97,6 @@
   --c-window: #ffd21f;
   --c-pane: #ffd21f;
   --c-star: #fff3b8;
-  --c-refused: #3a3a38;
-  --c-refused-lit: #2b2b2b;
-  --c-refused-dark: #121212;
   --c-sign: #ffffff;
   --c-sign-lit: #dcdcd6;
   --c-sign-dark: #8f8f88;

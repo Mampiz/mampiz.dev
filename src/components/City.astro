@@ -1,7 +1,7 @@
 ---
 import { avenue, blocks, blockPaths, glories, aisles, facade, nave, parks, PARTS, pinnacles, plinth, spires, siteTop, SITES, VIEW } from "../lib/city";
 import type { Block } from "../lib/city";
-import { Drive, fleet, place, taxi } from "../lib/taxi";
+import { Drive, fleet, GATE, place, taxi } from "../lib/taxi";
 import Signs from "./Signs.astro";
 import { projects } from "../data/site";
 
@@ -13,21 +13,23 @@ const labels = Object.keys(SITES).map((slug) => {
 });
 
 // Painted back to front, so everything has to be in one list.
-type Item = { depth: number; block?: Block; tree?: { x: number; y: number }; landmark?: "sagrada" | "glories"; cab?: number };
+type Item = { depth: number; block?: Block; tree?: { x: number; y: number }; landmark?: "sagrada" | "glories"; cab?: number; gate?: boolean };
 const scene: Item[] = [
   ...blocks.map((block) => ({ depth: block.depth, block })),
   ...avenue.map((tree) => ({ depth: tree.depth, tree })),
   { depth: 0.5, landmark: "sagrada" as const },
   { depth: glories.depth, landmark: "glories" as const },
 ].sort((a, b) => a.depth - b.depth);
-const taxis = fleet.map(({ from, to, free }) => {
-  const drive = new Drive(from, to);
+const taxis = fleet.map(({ from, to, free, round }) => {
+  const drive = new Drive(from, to, round);
   drive.move(0.5);
   const { at, angle } = drive.pose;
   return { free, ...place(at), parts: taxi(angle) };
 });
 const delay = (depth: number) => `--d:${Math.round((depth + 12) * 24)}ms`;
 scene.push(...taxis.map((t, cab) => ({ depth: t.depth, cab })));
+const barrier = place(GATE);
+scene.push({ depth: barrier.depth, gate: true });
 scene.sort((a, b) => a.depth - b.depth);
 const layer = (group: string) => spires.filter((s) => s.group === group);
 ---
@@ -39,7 +41,17 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
     role="group"
     aria-label="Line drawing of Barcelona's Eixample around the Sagrada Família. Five blocks are links to projects."
   >
-    {scene.map(({ depth, block, tree, landmark, cab }) => {
+    {scene.map(({ depth, block, tree, landmark, cab, gate }) => {
+      if (gate)
+        return (
+          <g class="mass" data-z={depth} style={delay(depth)} aria-hidden="true">
+            <g class="gate" transform={`translate(${barrier.x} ${barrier.y})`}>
+              <g class="arm"><path class="bar" d="M0 -11L-25 2" /><path class="stripes" d="M0 -11L-25 2" /></g>
+              <path class="post" d="M-3.500 1v-20h7v20z" />
+              <circle class="light" cx="0" cy="-22" r="4.200" />
+            </g>
+          </g>
+        );
       if (cab !== undefined) {
         const t = taxis[cab];
         return (
@@ -179,6 +191,14 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
   .city .p2 { fill: var(--c-garden); }
   .city .p3 { fill: var(--c-shadow); }
   .city .taxi.is-free { cursor: pointer; }
+  .city .gate { pointer-events: none; }
+  .city .post { fill: var(--c-roof); }
+  .city .bar { fill: none; stroke: #121212; stroke-width: 6.5; stroke-linecap: round; }
+  .city .stripes { fill: none; stroke: #fff; stroke-width: 4; stroke-dasharray: 5 5; }
+  .city .light { fill: #e23b22; }
+  .city .arm { transform-origin: 0 -11px; transition: transform 0.55s; }
+  .city .is-open .arm { transform: rotate(82deg); }
+  .city .is-open .light { fill: #2fd46f; }
   .city .crane { pointer-events: none; }
   .city .crane path { fill: none; stroke: var(--c-accent-deep); stroke-width: 2.2; }
   .city .landmark { pointer-events: none; }
@@ -334,7 +354,7 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
 
 <script>
   import { SITES } from "../lib/city";
-  import { Drive, fleet, place, taxi } from "../lib/taxi";
+  import { Drive, fleet, GATE, place, taxi } from "../lib/taxi";
 
   const svg = document.querySelector<SVGSVGElement>("[data-city] svg");
   if (svg) {
@@ -351,14 +371,15 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
       }
       return lo;
     };
-    const cabs = fleet.map(({ from, to, free }, i) => {
-      const drive = new Drive(from, to);
+    const cabs = fleet.map(({ from, to, free, round }, i) => {
+      const drive = new Drive(from, to, round);
       drive.move(0.5);
-      return { el: svg.querySelector<SVGGElement>(`[data-taxi="${i}"]`)!, drive, free, slot: -1, angle: Infinity, pace: 0.2 + (i % 3) * 0.025, speed: 0 };
+      return { el: svg.querySelector<SVGGElement>(`[data-taxi="${i}"]`)!, drive, free, slot: -1, angle: Infinity, spin: 0, wait: 0, verdict: "" as "" | "in" | "out", pace: 0.2 + (i % 3) * 0.025, speed: 0 };
     });
 
     const paint = (cab: (typeof cabs)[number]) => {
-      const { at, angle } = cab.drive.pose;
+      const { at, angle: heading } = cab.drive.pose;
+      const angle = heading + cab.spin;
       const { x, y, depth } = place(at);
       cab.el.setAttribute("transform", `translate(${x} ${y})`);
       const next = slot(depth);
@@ -381,6 +402,40 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
     // One taxi at a time on each crossing. The first to get there goes first.
     const held = new Map<string, number>();
     const heldBy = (i: number) => [...held].filter(([, who]) => who === i).map(([k]) => k);
+    // provenance-gate, acted out: every taxi stops, one is let in and the next
+    // is sent back. Returns true while the taxi has to stand still.
+    const gate = svg.querySelector(".gate");
+    let checked = 0;
+    const control = (cab: (typeof cabs)[number], dt: number) => {
+      const { at, angle } = cab.drive.pose;
+      const away = Math.abs(at[1] - GATE[1]) > 0.12 ? 9 : (GATE[0] - at[0]) * Math.cos(angle);
+      if (cab.verdict === "out") {
+        cab.spin = Math.min(Math.PI, cab.spin + dt * 2.6);
+        if (cab.spin < Math.PI) return true;
+        cab.spin = 0;
+        cab.drive.turnBack();
+        cab.verdict = "";
+        cab.wait = 0;
+        return false;
+      }
+      if (cab.verdict === "in") {
+        cab.wait += dt;
+        if (away > -0.32) return cab.wait < 0;
+        gate?.classList.remove("is-open");
+        cab.verdict = "";
+        cab.wait = 0;
+        return false;
+      }
+      if (away < 0 || away > 0.28) return false;
+      cab.wait += dt;
+      if (cab.wait < 1.4) return true;
+      if (checked++ % 2 === 0) {
+        gate?.classList.add("is-open");
+        cab.verdict = "in";
+        cab.wait = -0.5;
+      } else cab.verdict = "out";
+      return true;
+    };
     let last = 0;
     let running = false;
     const frame = (now: number) => {
@@ -391,7 +446,8 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
         const { drive } = cab;
         const here = drive.pose.at;
         if (drive.entering && !held.has(drive.crossing)) held.set(drive.crossing, i);
-        const stop = drive.entering && held.get(drive.crossing) !== i;
+        const checking = fleet[i].round && control(cab, dt);
+        const stop = checking || (drive.entering && held.get(drive.crossing) !== i);
         const queue = cabs.some((other, j) => {
           if (j === i) return false;
           const [du, dv] = [other.drive.pose.at[0] - here[0], other.drive.pose.at[1] - here[1]];
@@ -399,8 +455,8 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
           const aside = Math.abs(dv * Math.cos(cab.angle) - du * Math.sin(cab.angle));
           return ahead > 0 && ahead < 0.45 && aside < 0.08 && Math.cos(other.angle - cab.angle) > 0.5;
         });
-        cab.speed += ((stop || queue ? 0 : cab.pace) - cab.speed) * Math.min(1, dt * 7);
-        drive.move(cab.speed * dt);
+        cab.speed += ((stop || queue ? 0 : cab.pace) - cab.speed) * Math.min(1, dt * (checking ? 14 : 7));
+        if (cab.spin === 0) drive.move(cab.speed * dt);
         for (const k of heldBy(i)) if (k !== drive.crossing && !drive.leaving) held.delete(k);
         paint(cab);
       });
