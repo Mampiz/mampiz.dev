@@ -5,9 +5,11 @@ rebuilds any block you knock down, and each project comes with a small working
 model you can break: the operator repairs drift, the gateway opens its circuit,
 the admission check refuses a genuine signature from the wrong workflow.
 
-Each project also acts itself out on its block of the city. By provenance-gate
-there is a barrier: one taxi is let in and the next one is turned away. The page
-opens in daylight or at night depending on the time in Barcelona.
+Each project also acts itself out on its block of the city, and seven of the
+other blocks are real buildings, from the Pedrera to Razzmatazz. By
+provenance-gate there is a barrier: one taxi is let in and the next one is
+turned away. The page opens in daylight or at night depending on the time in
+Barcelona.
 
 ![The front page](public/og.png)
 
@@ -34,11 +36,12 @@ src/
   data/demos.ts     the introduction and scope note of each working model
   data/cv.ts        the extra lines the CV needs
   lib/city.ts       the geometry of the drawing
+  lib/landmarks.ts  the known buildings, from the Pedrera to Razzmatazz
   lib/taxi.ts       the taxis, their routes and the barrier
   lib/demos/        the logic of each model, ported from the real project
   components/       header, footer, drawing, project section, models
   pages/            home, cv, cv.txt, the snake game, 404
-tests/              tests for lib/demos and lib/taxi
+tests/              tests for the models, the taxis and the buildings
 ```
 
 A project is one object in the `projects` array, one entry in `demos.ts`, one

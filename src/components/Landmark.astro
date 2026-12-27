@@ -1,0 +1,46 @@
+---
+/** A block with a known building on it. Its name shows when you rest on it. */
+import { club, landmark } from "../lib/landmarks";
+import type { Block } from "../lib/city";
+interface Props { block: Block }
+const { block } = Astro.props;
+const night = block.icon === "Razzmatazz" ? club(block) : null;
+---
+
+<title>{block.icon}</title>
+{landmark(block).map((p) => <path class={p.c} d={p.d} />)}
+{night && (
+  <Fragment>
+    <text class="club" transform={`matrix(1 0.53 0 1 ${night.sign[0]} ${night.sign[1]})`} textLength={night.width} lengthAdjust="spacingAndGlyphs">RAZZMATAZZ</text>
+    <g class="queue" style={`--x:${night.step[0]}px;--y:${night.step[1]}px`}>
+      {night.queue.map(([x, y], i) => (
+        <g class:list={["person", i === 0 && "goes-in", i === night.queue.length - 1 && "joins"]}>
+          <path d={`M${x - 2} ${y}v-6.500q2 -2.500 4 0v6.500z`} /><circle cx={x} cy={y - 10} r="2.100" />
+        </g>
+      ))}
+    </g>
+  </Fragment>
+)}
+
+<style is:global>
+  .city .shadow-side { fill: var(--c-shadow); }
+  .city .egg { fill: var(--c-roof); }
+  .city .frieze { fill: var(--c-shadow); stroke-width: 0.8; }
+  .city .bars { fill: none; stroke: var(--c-roof); stroke-width: 0.9; }
+  .city .mast { fill: none; stroke-width: 1.4; }
+  .city .frond { fill: none; stroke: var(--c-tree); stroke-width: 1.6; stroke-linecap: round; }
+  .city .club { font: 800 9.500px var(--font-sans); fill: var(--c-text); }
+  /* The club is shut by day. */
+  .city .queue { display: none; }
+  .city .person path, .city .person circle { fill: var(--c-text); stroke: none; }
+  [data-theme="dark"] .city .queue { display: inline; }
+  [data-theme="dark"] .city .club { fill: var(--c-star); filter: drop-shadow(0 0 3px #ffd21f); }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-theme="dark"] .city .person { animation: shuffle 5s ease-in-out infinite; }
+    [data-theme="dark"] .city .goes-in { animation-name: goes-in; }
+    [data-theme="dark"] .city .joins { animation-name: joins; }
+    @keyframes shuffle { 0%, 70% { transform: none; } 90%, 100% { transform: translate(var(--x), var(--y)); } }
+    @keyframes goes-in { 0%, 60% { transform: none; opacity: 1; } 75%, 100% { transform: translate(var(--x), var(--y)); opacity: 0; } }
+    @keyframes joins { 0% { opacity: 0; } 15%, 70% { transform: none; opacity: 1; } 90%, 100% { transform: translate(var(--x), var(--y)); } }
+  }
+</style>

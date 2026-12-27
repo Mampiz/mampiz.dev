@@ -2,6 +2,7 @@
 import { avenue, blocks, blockPaths, glories, aisles, facade, nave, parks, PARTS, pinnacles, plinth, spires, siteTop, SITES, VIEW } from "../lib/city";
 import type { Block } from "../lib/city";
 import { Drive, fleet, GATE, place, taxi } from "../lib/taxi";
+import Landmark from "./Landmark.astro";
 import Signs from "./Signs.astro";
 import { projects } from "../data/site";
 
@@ -67,7 +68,7 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
         return (
           <g class:list={["block", `t${tone}`, block.project && "is-project"]} data-block={block.id} data-z={depth} style={delay(depth)}>
             <path class="plot" d={blockPaths(block, 0).roof} />
-            <g class="mass">{PARTS.map((part) => p[part] && <path class={part} d={p[part]} />)}{block.project && <Signs name={block.project} />}</g>
+            <g class="mass">{block.icon ? <Landmark block={block} /> : PARTS.map((part) => p[part] && <path class={part} d={p[part]} />)}{block.project && <Signs name={block.project} />}</g>
           </g>
         );
       }
@@ -238,7 +239,7 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
 </style>
 
 <script>
-  import { blocks, blockPaths, craneAt, PARTS } from "../lib/city";
+  import { blocks, blockPaths, craneAt, PARTS, project } from "../lib/city";
 
   // A small control loop: the drawing on the server is the desired state, the
   // set below is what is missing, and every tick repairs one block.
@@ -257,6 +258,13 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
     const draw = (id: number, grown: number) => {
       const group = root.querySelector(`[data-block="${id}"] .mass`);
       if (!group) return;
+      if (blocks[id].icon) {
+        // Its own drawing, so it rises from the ground instead of being redrawn.
+        const foot = project([blocks[id].depth / 2, blocks[id].depth / 2])[1] + 20;
+        group.setAttribute("transform", grown >= 1 ? "" : `translate(0 ${foot * (1 - grown)}) scale(1 ${Math.max(0.001, grown)})`);
+        (group as SVGGElement).style.visibility = grown <= 0 ? "hidden" : "";
+        return;
+      }
       const p = blockPaths(blocks[id], grown);
       for (const key of PARTS) group.querySelector(`.${key}`)?.setAttribute("d", p[key]);
       (group as SVGGElement).style.visibility = grown <= 0 ? "hidden" : "";
@@ -335,7 +343,7 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
     });
 
     // The button gives the keyboard the same power as the pointer.
-    const candidates = blocks.filter((b) => !b.project && b.courtyard);
+    const candidates = blocks.filter((b) => !b.project && (b.courtyard || b.icon));
     trigger?.addEventListener("click", () => {
       // Only blocks you can see, or the button seems to do nothing.
       const frame = root.getBoundingClientRect();

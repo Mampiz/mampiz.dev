@@ -5,7 +5,7 @@
  * script, which redraws a block while it is being knocked down or rebuilt.
  */
 export type Pt = [number, number];
-export type Block = { id: number; shape: Pt[]; courtyard: boolean; height: number; depth: number; project?: string };
+export type Block = { id: number; shape: Pt[]; courtyard: boolean; height: number; depth: number; project?: string; icon?: string };
 
 /** Screen size of one street-to-street step, and the drawing's origin. */
 const A = 100;
@@ -20,12 +20,12 @@ export const project = ([u, v]: Pt, z = 0): Pt => [
   ORIGIN[1] + (u + v) * B - z * Z,
 ];
 
-const r = (n: number) => Math.round(n * 10) / 10;
-const path = (pts: Pt[], z = 0) =>
+export const r = (n: number) => Math.round(n * 10) / 10;
+export const path = (pts: Pt[], z = 0) =>
   "M" + pts.map((p) => project(p, z)).map(([x, y]) => `${r(x)} ${r(y)}`).join("L") + "Z";
 
 /** Keep the part of a convex polygon where n·p >= d. */
-function clip(poly: Pt[], n: Pt, d: number): Pt[] {
+export function clip(poly: Pt[], n: Pt, d: number): Pt[] {
   const side = (p: Pt) => p[0] * n[0] + p[1] * n[1] - d;
   const out: Pt[] = [];
   poly.forEach((p, i) => {
@@ -47,13 +47,13 @@ const area = (p: Pt[]) =>
     return s + x * b - a * y;
   }, 0)) / 2;
 
-const centre = (p: Pt[]): Pt => [
+export const centre = (p: Pt[]): Pt => [
   p.reduce((s, q) => s + q[0], 0) / p.length,
   p.reduce((s, q) => s + q[1], 0) / p.length,
 ];
 
 /** A square with its corners cut, clockwise in (u, v). */
-function octagon(cu: number, cv: number, half: number, cut: number): Pt[] {
+export function octagon(cu: number, cv: number, half: number, cut: number): Pt[] {
   const h = half;
   const c = half - cut;
   return [
@@ -62,8 +62,8 @@ function octagon(cu: number, cv: number, half: number, cut: number): Pt[] {
   ];
 }
 
-const HALF = 0.365;
-const CUT = 0.11;
+export const HALF = 0.365;
+export const CUT = 0.11;
 const YARD = 0.2;
 
 /** The Diagonal: a strip at an angle to the grid. */
@@ -85,6 +85,21 @@ export const SITES: Record<string, Pt> = {
   birdvision: [-2, -3],
 };
 
+/**
+ * Blocks with a building you would recognise. Few, spread out and no taller
+ * than their neighbours need, so the church and the projects still lead.
+ * Drawn in landmarks.ts.
+ */
+export const ICONS: Record<string, Pt> = {
+  Razzmatazz: [1, 4],
+  "La Monumental": [1, -1],
+  "Mercat de Sant Antoni": [-1, 5],
+  "La Pedrera": [3, -1],
+  "Arc de Triomf": [1, -3],
+  "Casa de les Punxes": [0, 1],
+  "Els Encants": [4, 2],
+};
+
 const same = (a: Pt, b: Pt) => a[0] === b[0] && a[1] === b[1];
 
 /** The drawing leaves the headline and the menu clear. */
@@ -95,23 +110,27 @@ export function inFrame([x, y]: Pt): boolean {
 
 function build(): Block[] {
   const blocks: Block[] = [];
-  const add = (shape: Pt[], courtyard: boolean, height: number, name?: string) => {
+  const add = (shape: Pt[], courtyard: boolean, height: number, name?: string, icon?: string) => {
     const [u, v] = centre(shape);
-    blocks.push({ id: 0, shape, courtyard, height, depth: u + v, project: name });
+    blocks.push({ id: 0, shape, courtyard: courtyard && !icon, height, depth: u + v, project: name, icon });
   };
   for (let u = -14; u <= 14; u++) {
     for (let v = -14; v <= 14; v++) {
       const cell: Pt = [u, v];
       if (!inFrame(project(cell)) || same(cell, SAGRADA) || [...PARKS, GLORIES].some((p) => same(p, cell))) continue;
       const name = Object.keys(SITES).find((k) => same(SITES[k], cell));
+      const icon = Object.keys(ICONS).find((k) => same(ICONS[k], cell));
       // Small, repeatable differences in height keep the roofs from looking printed.
       const height = 0.135 + (((u * 7 + v * 13) % 5) + 5) % 5 * 0.014;
       const full = octagon(u, v, HALF, CUT);
       const over = clip(full, DN, DOFF + DW);
       const under = clip(full, [-DN[0], -DN[1]], -(DOFF - DW));
       const whole = area(full);
-      if (area(over) > whole * 0.999 || area(under) > whole * 0.999) add(full, true, height, name);
-      else for (const part of [over, under]) if (part.length > 2 && area(part) > 0.07) add(part, false, height);
+      if (area(over) > whole * 0.999 || area(under) > whole * 0.999) add(full, true, height, name, icon);
+      else {
+        const main = area(over) > area(under) ? over : under;
+        for (const part of [over, under]) if (part.length > 2 && area(part) > 0.07) add(part, false, height, undefined, part === main ? icon : undefined);
+      }
     }
   }
   blocks.sort((a, b) => a.depth - b.depth);
@@ -229,13 +248,13 @@ export const spires: Spire[] = TOWERS.map(([u, v, w, foot, tip, group, finial = 
 });
 export const plinth = path(octagon(0, 0, HALF, CUT));
 
-type Wall = (along: number, z: number) => Pt;
+export type Wall = (along: number, z: number) => Pt;
 const onRight = (u: number): Wall => (along, z) => project([u, along], z);
 const onLeft = (v: number): Wall => (along, z) => project([along, v], z);
 const at = ([x, y]: Pt) => `${r(x)} ${r(y)}`;
 
 /** A pointed arch drawn on a wall. */
-const arch = (wall: Wall, mid: number, half: number, z0: number, z1: number) =>
+export const arch = (wall: Wall, mid: number, half: number, z0: number, z1: number) =>
   `M${at(wall(mid - half, z0))}L${at(wall(mid - half, z0 + (z1 - z0) * 0.5))}Q${at(wall(mid - half, z0 + (z1 - z0) * 0.82))} ${at(wall(mid, z1))}Q${at(wall(mid + half, z0 + (z1 - z0) * 0.82))} ${at(wall(mid + half, z0 + (z1 - z0) * 0.5))}L${at(wall(mid + half, z0))}Z`;
 /** A round window, seen at the wall's angle. */
 const rose = (wall: Wall, mid: number, z: number, size: number) =>
