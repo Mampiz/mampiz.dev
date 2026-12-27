@@ -34,7 +34,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? "https://example.com
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(asset("og.png"), canonical)} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#ffd21f" />
+    <meta name="theme-color" content="#ffe27a" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -48,7 +48,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? "https://example.com
       // sunrise and sunset by month; a visitor's own choice lasts for the visit.
       (function () {
         var root = document.documentElement;
-        var sky = { light: "#ffd21f", dark: "#0c0c0c" };
+        var sky = { light: "#ffe27a", dark: "#0c0c0c" };
         window.setLight = function (name) {
           root.dataset.theme = name;
           document.querySelector('meta[name="theme-color"]').content = sky[name];
