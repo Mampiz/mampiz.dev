@@ -5,14 +5,22 @@
 import { arch, centre, clip, CUT, HALF, octagon, project, r } from "./city.ts";
 import type { Block, Pt, Wall } from "./city.ts";
 
-export type Part = { c: string; d: string };
+/** `g` puts a run of parts in one group, for the few that move. */
+export type Part = { c: string; d: string; g?: string };
 type P3 = [number, number, number];
 
 const kit = (block: Block, [cu, cv]: Pt) => {
   const parts: Part[] = [];
-  const at = (u: number, v: number, z = 0) => project([cu + u, cv + v], z);
+  const lift = block.project ? 0.07 : 0;
+  const at = (u: number, v: number, z = 0) => project([cu + u, cv + v], z + lift);
   const line = (pts: Pt[]) => pts.map(([x, y]) => `${r(x)} ${r(y)}`).join("L");
-  const add = (c: string, d: string) => parts.push({ c, d });
+  let g: string | undefined;
+  const add = (c: string, d: string) => parts.push({ c, d, g });
+  const group = (name: string, draw: () => void) => {
+    g = name;
+    draw();
+    g = undefined;
+  };
   const face = (c: string, pts: P3[]) => add(c, `M${line(pts.map((p) => at(...p)))}Z`);
   const stroke = (c: string, pts: P3[]) => add(c, `M${line(pts.map((p) => at(...p)))}`);
   const box = (u0: number, u1: number, v0: number, v1: number, z0: number, z1: number, roof = "roof") => {
@@ -40,8 +48,17 @@ const kit = (block: Block, [cu, cv]: Pt) => {
   };
   const onLeft = (v: number): Wall => (along, z) => at(along, v, z);
   const onRight = (u: number): Wall => (along, z) => at(u, along, z);
-  const plaza = () => face("lawn", octagon(0, 0, HALF, CUT).map(([u, v]): P3 => [u, v, 0]));
-  return { parts, at, add, face, stroke, box, ellipse, disc, drum, cone, onLeft, onRight, plaza, block };
+  // A project keeps a solid block under its building, so it still reads as one.
+  const plaza = () => {
+    if (!block.project) return face("lawn", octagon(0, 0, HALF, CUT).map(([u, v]): P3 => [u, v, 0]));
+    const plot = octagon(0, 0, HALF, CUT);
+    plot.forEach((p, i) => {
+      const q = plot[(i + 1) % plot.length];
+      if (q[1] - p[1] + p[0] - q[0] > 0.001) face("base", [[...p, 0], [...q, 0], [...q, -0.07], [...p, -0.07]]);
+    });
+    face("base", plot.map(([u, v]): P3 => [u, v, 0]));
+  };
+  return { parts, at, add, group, face, stroke, box, ellipse, disc, drum, cone, onLeft, onRight, plaza, block };
 };
 type Kit = ReturnType<typeof kit>;
 
@@ -49,7 +66,9 @@ type Kit = ReturnType<typeof kit>;
 export const CLUB = { u0: -0.34, u1: 0.33, v: 0.29, sign: 0.206 };
 function razzmatazz(k: Kit) {
   const { u0, u1, v } = CLUB;
+  k.plaza();
   k.box(u0, u1, -0.28, v, 0, 0.37);
+  k.face("board", [[u0, v, 0.292], [u1, v, 0.292], [u1, v, 0.183], [u0, v, 0.183]]);
   const glass = (z0: number, z1: number) => {
     k.face("pane", [[u0 + 0.02, v, z1], [u1 - 0.02, v, z1], [u1 - 0.02, v, z0], [u0 + 0.02, v, z0]]);
     for (let i = 1; i < 12; i++) {
@@ -194,7 +213,7 @@ function triomf(k: Kit) {
     k.add("trunk", `M${r(x)} ${r(y)}v-17`);
     k.add("frond", `M${r(x)} ${r(y - 17)}q-6 -6 -9 1M${r(x)} ${r(y - 17)}q6 -6 9 1M${r(x)} ${r(y - 17)}q-3 -8 -8 -6M${r(x)} ${r(y - 17)}q3 -8 8 -6M${r(x)} ${r(y - 17)}v-7`);
   };
-  for (const u of [-0.24, 0.24]) palm(u, -0.27);
+  if (!k.block.project) for (const u of [-0.24, 0.24]) palm(u, -0.27);
   const [W, T, H, V] = [0.25, 0.12, 0.46, 0.065];
   k.box(-W, W, V - T, V, 0, H);
   const hole = (): Pt[] => {
@@ -227,7 +246,7 @@ function triomf(k: Kit) {
     const [x, y] = k.at(u, V + 0.01, H + 0.02);
     k.ellipse("fruit", [x, y - 3], 2.6);
   }
-  for (const u of [-0.26, 0.26]) palm(u, 0.27);
+  for (const u of k.block.project ? [0.26] : [-0.26, 0.26]) palm(u, 0.27);
 }
 
 /** A brick castle on the Diagonal: gables along the front, a needle on each corner. */
@@ -285,7 +304,7 @@ function encants(k: Kit) {
     [0.45, 0.33, 0.47],
   ];
   const point = (i: number, j: number): P3 => [us[i], vs[j], z[i][j]];
-  for (const [i, j] of [[1, 0], [3, 0], [0, 1], [2, 1], [0, 2], [1, 2], [3, 1], [2, 2], [3, 2]]) k.stroke("mast", [[us[i] * 0.92, vs[j] * 0.92, 0], [us[i] * 0.92, vs[j] * 0.92, z[i][j]]]);
+  for (const [i, j] of [[1, 0], [3, 0], [0, 1], [2, 1], [0, 2], [1, 2], [3, 1], [2, 2], [3, 2]]) k.stroke("strut", [[us[i] * 0.92, vs[j] * 0.92, 0], [us[i] * 0.92, vs[j] * 0.92, z[i][j]]]);
   const folds = ["roof", "right", "front", "roof", "front", "right"];
   const cells = [[0, 0], [1, 0], [0, 1], [2, 0], [1, 1], [2, 1]];
   cells.forEach(([i, j], n) => {
@@ -296,6 +315,176 @@ function encants(k: Kit) {
   });
 }
 
+/** The three chimneys by the Besòs: a fat drum, a shoulder and a thin stack each. */
+function xemeneies(k: Kit) {
+  k.plaza();
+  const hall: Pt[] = [[-0.3, 0.16], [-0.16, 0.3], [0.3, -0.16], [0.16, -0.3]];
+  k.face("front", [[...hall[1], 0], [...hall[2], 0], [...hall[2], 0.1], [...hall[1], 0.1]]);
+  k.face("roof", hall.map((p): P3 => [...p, 0.1]));
+  const stack = (d: number) => {
+    const [x, y] = k.at(-d, d, 0.1);
+    k.drum(-d, d, 0.082, 0.1, 0.36);
+    // The shoulder and the stack are one tapering shape.
+    const top = y - 0.72 * 112;
+    const neck = y - 0.34 * 112;
+    k.add("left", `M${r(x - 11.6)} ${r(y - 29)}Q${r(x - 5)} ${r(neck)} ${r(x - 4)} ${r(neck - 5)}L${r(x - 2.6)} ${r(top)}h5.200L${r(x + 4)} ${r(neck - 5)}Q${r(x + 5)} ${r(neck)} ${r(x + 11.6)} ${r(y - 29)}A11.600 6.200 0 0 1 ${r(x - 11.6)} ${r(y - 29)}Z`);
+    k.add("windows", `M${r(x - 5)} ${r(y - 18)}v7M${r(x)} ${r(y - 17)}v7M${r(x + 5)} ${r(y - 18)}v7`);
+    k.add("bands", `M${r(x - 2.9)} ${r(top + 7)}h5.800M${r(x - 3.3)} ${r(top + 14)}h6.600`);
+  };
+  stack(0.19);
+  k.group("replica", () => stack(0));
+  stack(-0.19);
+}
+
+/** Montjuïc's leaning needle and the tower on Collserola, held by cables. */
+function antennas(k: Kit) {
+  k.plaza();
+  {
+    const [x, y] = k.at(0.15, -0.15);
+    k.add("cable", `M${r(x)} ${r(y - 34)}L${r(x - 17)} ${r(y - 2)}M${r(x)} ${r(y - 34)}L${r(x + 17)} ${r(y - 2)}M${r(x)} ${r(y - 34)}L${r(x)} ${r(y + 12)}`);
+    k.add("left", `M${r(x - 1.8)} ${r(y)}v-60l1 -34h1.600l1 34v60z`);
+    k.add("roof", `M${r(x - 6)} ${r(y - 34)}v-29q6 -4 12 0v29q-6 4 -12 0z`);
+    k.add("windows", `M${r(x - 6)} ${r(y - 57)}h12M${r(x - 6)} ${r(y - 51)}h12M${r(x - 6)} ${r(y - 45)}h12M${r(x - 6)} ${r(y - 39)}h12`);
+  }
+  const [x, y] = k.at(-0.13, 0.13);
+  k.ellipse("roof", [x, y], 13, 6.5);
+  // The stem leans back, the ring opens to the right and holds the needle.
+  k.add("left", `M${r(x - 7)} ${r(y + 1)}Q${r(x + 1)} ${r(y - 12)} ${r(x - 7)} ${r(y - 44)}l5 -2Q${r(x + 7)} ${r(y - 14)} ${r(x + 8)} ${r(y + 1)}Z`);
+  k.add("roof", `M${r(x + 1.4)} ${r(y - 30)}l-1.200 -56l-1.200 56z`);
+  for (const c of ["ring edge", "ring"]) k.add(c, `M${r(x + 10)} ${r(y - 53)}A12.500 7.500 0 1 0 ${r(x + 11)} ${r(y - 44)}`);
+}
+
+/** Columbus on his column. The bird is drawn by Signs.astro. */
+function colom(k: Kit) {
+  k.plaza();
+  k.drum(0, 0, 0.21, 0, 0.05);
+  k.drum(0, 0, 0.14, 0.05, 0.13);
+  k.drum(0, 0, 0.075, 0.13, 0.22);
+  const [x, y] = k.at(0, 0, 0.22);
+  k.add("left", `M${r(x - 3.6)} ${r(y)}l1 -34h5.200l1 34z`);
+  k.add("roof", `M${r(x - 6)} ${r(y - 38)}h12l-2.600 5h-6.800z`);
+  k.ellipse("roof", [x, y - 41], 3.2);
+  k.add("statue", `M${r(x - 2)} ${r(y - 43)}l.5 -9q1.500 -2 3 0l9 -2.500l.5 1.800l-8.500 3.200l.5 6.500z`);
+  k.ellipse("statue", [x, y - 55], 2);
+}
+
+/** The old arcade under a roof that ripples, tiled like a fruit stall. */
+function santaCaterina(k: Kit) {
+  k.plaza();
+  const [E, WALL] = [0.33, 0.13];
+  k.box(-E, E, -E, E, 0, WALL);
+  for (let a = -0.26; a < 0.3; a += 0.13) {
+    k.add("pane", arch(k.onLeft(E), a, 0.038, 0, 0.1));
+    k.add("pane", arch(k.onRight(E), a, 0.038, 0, 0.1));
+  }
+  const O = 0.385;
+  const height = (v: number) => 0.17 + 0.085 * Math.abs(Math.sin(((v + O) / (2 * O)) * Math.PI * 3)) + 0.02 * Math.sin(v * 9);
+  const steps = 36;
+  const vs = Array.from({ length: steps + 1 }, (_, i) => -O + (i * 2 * O) / steps);
+  for (let i = 0; i < steps; i++) {
+    const [a, b] = [vs[i], vs[i + 1]];
+    const falling = height(b) < height(a);
+    k.face(falling ? "ripple" : "ripple dark", [[-O, a, height(a)], [O, a, height(a)], [O, b, height(b)], [-O, b, height(b)]]);
+    // Tiles, scattered by a fixed rule so the server and the page agree.
+    for (let t = 0; t < 9; t++) {
+      if ((i * 5 + t * 7 + i * t) % 6 > 1) continue;
+      const u = -O + 0.03 + t * 0.082;
+      k.face((i + t) % 2 ? "tile" : "tile dark", [[u, a, height(a)], [u + 0.06, a, height(a)], [u + 0.06, b, height(b)], [u, b, height(b)]]);
+    }
+  }
+  k.face("portal", [...vs.map((v): P3 => [O, v, height(v)]), ...[...vs].reverse().map((v): P3 => [O, v, height(v) - 0.025])]);
+  k.stroke("bands", [[-O, O, height(O)], [O, O, height(O)]]);
+  k.stroke("bands", [[O, -O, height(-O)], [-O, -O, height(-O)], ...vs.map((v): P3 => [-O, v, height(v)])]);
+}
+
+/** The two gatehouses, with roofs like icing and the tall chequered spire. */
+function guell(k: Kit) {
+  k.plaza();
+  const house = (u: number, v: number, w: number, h: number) => {
+    const [x, y] = k.at(u, v);
+    k.add("left", `M${r(x - w)} ${r(y - h)}V${r(y)}Q${r(x)} ${r(y + w * 0.75)} ${r(x + w)} ${r(y)}V${r(y - h)}Z`);
+    k.add("shade", `M${r(x + w * 0.2)} ${r(y - h)}V${r(y + w * 0.36)}Q${r(x + w * 0.7)} ${r(y + w * 0.25)} ${r(x + w)} ${r(y)}V${r(y - h)}Z`);
+    k.add("pane", `M${r(x - w * 0.55)} ${r(y - h * 0.35)}v-6h5v6zM${r(x + w * 0.3)} ${r(y - h * 0.3)}v-6h5v6z`);
+    k.add("roof", `M${r(x - w - 4)} ${r(y - h + 2)}Q${r(x - w * 0.8)} ${r(y - h - 9)} ${r(x - w * 0.4)} ${r(y - h - 8)}Q${r(x - w * 0.2)} ${r(y - h - 18)} ${r(x + w * 0.2)} ${r(y - h - 13)}Q${r(x + w * 0.6)} ${r(y - h - 13)} ${r(x + w + 4)} ${r(y - h + 2)}Q${r(x)} ${r(y - h + w * 0.8)} ${r(x - w - 4)} ${r(y - h + 2)}Z`);
+    k.add("bands", `M${r(x - w * 0.8)} ${r(y - h - 1)}Q${r(x)} ${r(y - h + 6)} ${r(x + w * 0.8)} ${r(y - h - 1)}`);
+  };
+  const [x, y] = k.at(-0.16, 0.06);
+  k.add("spire", `M${r(x - 6)} ${r(y)}L${r(x - 3.5)} ${r(y - 66)}Q${r(x)} ${r(y - 74)} ${r(x + 3.5)} ${r(y - 66)}L${r(x + 6)} ${r(y)}Z`);
+  for (let row = 0; row < 7; row++) {
+    const t = row / 7;
+    const w = 5 - t * 2;
+    k.add("tip", `M${r(x + (row % 2 ? -w : 0))} ${r(y - 26 - row * 5.6)}h${r(w)}v-5.600h${r(-w)}z`);
+  }
+  k.add("cross", `M${r(x - 1.2)} ${r(y - 70)}v-5h-4v-2.600h4v-5h2.400v5h4v2.600h-4v5z`);
+  house(-0.1, 0.16, 18, 13);
+  house(0.17, -0.13, 21, 17);
+  for (const [u, v] of [[0.26, 0.2], [0.14, 0.28], [-0.27, -0.2]]) {
+    const [a, b] = k.at(u, v);
+    k.add("trunk", `M${r(a)} ${r(b)}v-7`);
+    k.ellipse("tree", [a, b - 11], 5.5);
+  }
+}
+
+/** The church on the hill over the city, and the big wheel beside it. */
+function tibidabo(k: Kit) {
+  // A hill in contour lines, with pines on it.
+  const [cx, cy] = k.at(0, 0);
+  const slope = (w: number, h: number, up: number) =>
+    k.add("lawn", `M${r(cx - w)} ${r(cy - up)}Q${r(cx - w * 0.8)} ${r(cy + h * 0.7 - up)} ${r(cx - w * 0.2)} ${r(cy + h - up)}Q${r(cx + w * 0.7)} ${r(cy + h * 0.95 - up)} ${r(cx + w)} ${r(cy + h * 0.1 - up)}Q${r(cx + w * 0.75)} ${r(cy - h * 0.85 - up)} ${r(cx + w * 0.1)} ${r(cy - h - up)}Q${r(cx - w * 0.75)} ${r(cy - h * 0.9 - up)} ${r(cx - w)} ${r(cy - up)}Z`);
+  slope(52, 29, 0);
+  slope(46, 25, 6);
+  slope(40, 21, 13);
+  for (const [dx, dy, z] of [[-44, 4, 6], [-34, 17, 4], [-19, 22, 2], [-4, 25, 1], [14, 24, 1], [30, 17, 3], [43, 6, 5], [-37, 7, 13], [34, 5, 13]]) {
+    k.add("trunk", `M${r(cx + dx)} ${r(cy + dy - z)}v-5`);
+    k.ellipse("tree", [cx + dx, cy + dy - z - 8], 4);
+  }
+  const top = 0.18;
+  k.box(-0.2, 0.06, -0.12, 0.14, top, top + 0.17);
+  k.add("portal", arch(k.onLeft(0.14), -0.07, 0.06, top, top + 0.14));
+  k.add("pane", arch(k.onRight(0.06), 0.01, 0.045, top + 0.02, top + 0.13));
+  k.box(-0.15, 0.01, -0.07, 0.09, top + 0.17, top + 0.3);
+  const spike = (u: number, v: number, z: number, w: number, h: number) => {
+    const [x, y] = k.at(u, v, z);
+    k.add("spire", `M${r(x - w)} ${r(y)}l${r(w * 0.3)} ${r(-h * 0.6)}L${r(x)} ${r(y - h)}L${r(x + w * 0.7)} ${r(y - h * 0.6)}L${r(x + w)} ${r(y)}Z`);
+    k.add("slits", `M${r(x)} ${r(y - h * 0.3)}v${r(-h * 0.2)}`);
+  };
+  spike(-0.15, -0.07, top + 0.3, 3.6, 24);
+  spike(-0.07, 0.01, top + 0.3, 6.5, 40);
+  spike(0.01, -0.07, top + 0.3, 3.6, 24);
+  spike(-0.15, 0.09, top + 0.3, 3.6, 24);
+  spike(0.01, 0.09, top + 0.3, 3.6, 24);
+  const [x, y] = k.at(-0.07, 0.01, top + 0.3);
+  // Christ with open arms.
+  k.add("statue", `M${r(x - 1.3)} ${r(y - 39)}v-6h-4.500v-2h4.500q1.300 -4.500 2.600 0h4.500v2h-4.500v6z`);
+}
+
+/** A sail of glass by the sea. */
+function vela(k: Kit) {
+  k.plaza();
+  const [B, F, TOP] = [-0.03, 0.1, 0.86];
+  const edge = (z: number) => 0.18 - 0.4 * Math.sqrt(Math.max(0, 1 - (z / TOP) ** 2.4));
+  const rows = Array.from({ length: 25 }, (_, i) => (i * TOP) / 24);
+  k.box(-0.3, 0.3, -0.26, -0.06, 0, 0.13);
+  k.face("right", [[0.18, B, 0], [0.18, F, 0], [0.18, F, TOP], [0.18, B, TOP - 0.03]]);
+  k.face("shadow-side", [...rows.map((z): P3 => [edge(z), B, z]), ...[...rows].reverse().map((z): P3 => [edge(z), F, z])]);
+  k.face("left", [...rows.map((z): P3 => [edge(z), F, z]), [0.18, F, 0]]);
+  for (let z = 0.07; z < TOP - 0.05; z += 0.065) k.stroke("bands", [[edge(z), F, z], [0.18, F, z]]);
+  for (const [u, z] of [[0, 0.1], [0.09, 0.23], [-0.1, 0.23], [0.03, 0.36], [0.12, 0.49], [-0.05, 0.49], [0.06, 0.62], [-0.14, 0.1]])
+    k.face("pane", [[u, F, z], [u + 0.045, F, z], [u + 0.045, F, z + 0.035], [u, F, z + 0.035]]);
+  k.box(0.02, 0.32, 0.16, 0.3, 0, 0.09);
+}
+
+/** Gehry's fish, woven in metal and held up on struts. */
+function peix(k: Kit) {
+  k.plaza();
+  k.box(-0.3, 0.3, -0.12, 0.12, 0, 0.08);
+  const [x, y] = k.at(0, 0, 0.08);
+  const p = (d: string) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, a, b) => `${r(x + Number(a))} ${r(y + Number(b))}`);
+  k.add("strut", p("M-22 -6L-16 -20M-10 0L-16 -20M-10 0L0 -20M10 8L0 -20M10 8L16 -22M22 4L16 -22"));
+  k.add("fish", p("M-42 -30Q-36 -56 -12 -50Q8 -46 22 -56Q30 -64 42 -74Q42 -48 32 -34Q14 -12 -12 -16Q-34 -17 -42 -30Z"));
+  k.add("weave", p("M-34 -43Q-24 -30 -26 -18M-24 -50Q-12 -34 -12 -16M-10 -50Q4 -34 4 -17M6 -50Q18 -36 18 -24M20 -55Q30 -44 30 -32M-40 -34Q-10 -44 38 -62M-36 -24Q0 -28 40 -50M-26 -18Q-30 -34 -22 -50M-10 -16Q-16 -34 -8 -50M8 -18Q0 -34 8 -50M22 -26Q16 -40 22 -56"));
+}
+
 const DRAW: Record<string, (k: Kit, c: Pt) => void> = {
   Razzmatazz: razzmatazz,
   "La Monumental": monumental,
@@ -304,6 +493,14 @@ const DRAW: Record<string, (k: Kit, c: Pt) => void> = {
   "Arc de Triomf": triomf,
   "Casa de les Punxes": punxes,
   "Els Encants": encants,
+  "Tres Xemeneies": xemeneies,
+  "Calatrava and Collserola towers": antennas,
+  "Monument a Colom": colom,
+  "Mercat de Santa Caterina": santaCaterina,
+  "Park Güell": guell,
+  Tibidabo: tibidabo,
+  "Hotel Vela": vela,
+  "Peix d'Or": peix,
 };
 
 export function landmark(block: Block): Part[] {
@@ -313,16 +510,23 @@ export function landmark(block: Block): Part[] {
   return k.parts;
 }
 
+/** The big wheel on the hill: where its hub is, in screen units. */
+export const wheel = (block: Block): Pt => {
+  const [u, v] = centre(block.shape);
+  return project([u + 0.21, v], 0.18 + 0.16).map(r) as Pt;
+};
+
 /** The name on the club, and the people waiting under it at night. */
 export function club(block: Block) {
   const [cu, cv] = centre(block.shape);
   const put = (u: number, v: number, z = 0) => project([cu + u, cv + v], z).map(r) as Pt;
+  const lift = block.project ? 0.07 : 0;
   const step = 0.055;
   const [a, b] = [put(0, 0), put(-step, 0)];
   return {
-    sign: put(CLUB.u0 + 0.05, CLUB.v, CLUB.sign),
+    sign: put(CLUB.u0 + 0.05, CLUB.v, CLUB.sign + lift),
     width: (CLUB.u1 - CLUB.u0 - 0.1) * 100,
-    queue: Array.from({ length: 8 }, (_, i) => put(-0.02 + i * step, CLUB.v + 0.07)),
+    queue: Array.from({ length: 8 }, (_, i) => put(-0.02 + i * step, CLUB.v + 0.11)),
     step: [r(b[0] - a[0]), r(b[1] - a[1])] as Pt,
   };
 }

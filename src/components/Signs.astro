@@ -1,43 +1,34 @@
 ---
 /**
- * What each project does, acted out on its own roof. provenance-gate has the
- * barrier in the street instead, in City.astro. Shapes only: the timing is
- * in the stylesheet below, and stops for people who ask for less motion.
+ * What each project does, acted out on its building. The chimneys of
+ * webapp-operator move by themselves (landmarks.ts) and provenance-gate has
+ * the barrier in the street (City.astro). Shapes only: the timing is in the
+ * stylesheet below, and stops for people who ask for less motion.
  */
-import { cuboid, roofOf, SITES, spot } from "../lib/city";
-import type { Pt } from "../lib/city";
+import { cuboid, SITES, spot } from "../lib/city";
 
 interface Props {
   name: string;
 }
 const { name } = Astro.props;
-const z = roofOf(name);
 const [u, v] = SITES[name];
-const on = (a: number, b: number): Pt => [u + a, v + b];
-
-const RING = 0.283;
-const replicas = [-0.17, 0, 0.17].map((a) => cuboid(on(a, RING), 0.052, z, 0.1));
-const floors = [0, 1, 2].map((i) => cuboid(on(RING, 0), 0.07, z + i * 0.075, 0.075));
-const masts = [on(RING, -0.13), on(RING, 0.13)].map(([a, b]) => spot(name, a - u, b - v, z));
-const [bx, by] = spot(name, 0, 0, z);
+const floors = [0, 1, 2].map((i) => cuboid([u + 0.1, v - 0.02], 0.075, 0.44 + i * 0.075, 0.075));
+const beacons = [spot(name, -0.13, 0.13, 0.85), spot(name, 0.15, -0.15, 0.92)];
+const [bx, by] = spot(name, 0, 0, 0.42);
 ---
 
 <g class="sign-of" aria-hidden="true">
-  {name === "webapp-operator" && replicas.map((c, i) => (
-    <g class:list={["bit", i === 1 && "replica"]}><path class="l" d={c.left} /><path class="r" d={c.right} /><path class="t" d={c.roof} /></g>
-  ))}
   {name === "idp-backstage" && floors.map((c, i) => (
     <g class="bit floor" style={`--i:${i}`}><path class="l" d={c.left} /><path class="r" d={c.right} /><path class="t" d={c.roof} /></g>
   ))}
-  {name === "llm-gateway" && masts.map(([x, y], i) => (
+  {name === "llm-gateway" && beacons.map(([x, y], i) => (
     <g class={`mast m${i}`}>
-      <path d={`M${x} ${y}v-30m-6 30l6-16l6 16`} />
-      <circle class="wave" cx={x} cy={y - 32} r="10" />
-      <circle class="lamp" cx={x} cy={y - 32} r="4" />
+      <circle class="wave" cx={x} cy={y} r="10" />
+      <circle class="lamp" cx={x} cy={y} r="3.500" />
     </g>
   ))}
   {name === "birdvision" && (
-    <g transform={`translate(${bx} ${by - 24})`}>
+    <g transform={`translate(${bx} ${by})`}>
       <g class="bird b1">
         <path class="found under" d="M-19 -10v-7h7m24 0h7v7m0 14v7h-7m-24 0h-7v-7" /><path class="found" d="M-19 -10v-7h7m24 0h7v7m0 14v7h-7m-24 0h-7v-7" />
         <path class="wing far" d="M1 -1L7 -13L9 -1Z" />
@@ -53,9 +44,8 @@ const [bx, by] = spot(name, 0, 0, z);
   .city .bit .t { fill: var(--c-sign); }
   .city .bit .l { fill: var(--c-sign-lit); }
   .city .bit .r { fill: var(--c-sign-dark); }
-  .city .mast path { fill: none; stroke: var(--c-sign); stroke-width: 1.8; }
-  .city .lamp { fill: var(--c-sign); stroke: none; }
-  .city .wave { fill: none; stroke: var(--c-sign); stroke-width: 1.8; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .city .lamp { fill: #ffd21f; stroke: #121212; }
+  .city .wave { fill: none; stroke: var(--c-text); stroke-width: 1.8; opacity: 0; transform-box: fill-box; transform-origin: center; }
   .city .wing, .city .body { fill: var(--c-bird); stroke: var(--c-bird-line); stroke-width: 1; }
   .city .found { fill: none; stroke: #fff; stroke-width: 1.8; }
   .city .under { stroke: #121212; stroke-width: 4.5; }

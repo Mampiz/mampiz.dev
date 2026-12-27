@@ -1,5 +1,5 @@
 ---
-import { avenue, blocks, blockPaths, glories, aisles, facade, nave, parks, PARTS, pinnacles, plinth, spires, siteTop, SITES, VIEW } from "../lib/city";
+import { avenue, blocks, blockPaths, glories, aisles, facade, nave, parks, PARTS, pinnacles, plinth, spires, labelAt, SITES, VIEW } from "../lib/city";
 import type { Block } from "../lib/city";
 import { Drive, fleet, GATE, place, taxi } from "../lib/taxi";
 import Landmark from "./Landmark.astro";
@@ -8,9 +8,9 @@ import { projects } from "../data/site";
 
 const names = Object.fromEntries(projects.map((p) => [p.slug, p.name]));
 const labels = Object.keys(SITES).map((slug) => {
-  const [x, y] = siteTop(slug);
+  const { x, y, pole } = labelAt(slug);
   const name = names[slug];
-  return { slug, name, x, y, w: name.length * 8.7 + 26 };
+  return { slug, name, x, y, pole, w: name.length * 8.7 + 26 };
 });
 
 // Painted back to front, so everything has to be in one list.
@@ -66,7 +66,7 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
         const p = blockPaths(block);
         const tone = (block.id * 7) % 5;
         return (
-          <g class:list={["block", `t${tone}`, block.project && "is-project"]} data-block={block.id} data-z={depth} style={delay(depth)}>
+          <g class:list={["block", `t${tone}`, block.project && "is-project", block.project && "has-home"]} data-block={block.id} data-z={depth} style={delay(depth)}>
             <path class="plot" d={blockPaths(block, 0).roof} />
             <g class="mass">{block.icon ? <Landmark block={block} /> : PARTS.map((part) => p[part] && <path class={part} d={p[part]} />)}{block.project && <Signs name={block.project} />}</g>
           </g>
@@ -128,9 +128,9 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
     })}
     {labels.map((l) => (
       <a href={`#${l.slug}`} class="site" data-site={l.slug}>
-        <path class="pole" d={`M${l.x} ${l.y}v-46`} />
-        <rect x={l.x - 12} y={l.y - 78} width={l.w} height="32" rx="4" />
-        <text x={l.x + 1} y={l.y - 57}>{l.name}</text>
+        <path class="pole" d={`M${l.x} ${l.y}v${-l.pole}`} />
+        <rect x={l.x - 12} y={l.y - l.pole - 32} width={l.w} height="32" rx="4" />
+        <text x={l.x + 1} y={l.y - l.pole - 11}>{l.name}</text>
       </a>
     ))}
   </svg>
@@ -204,12 +204,12 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
   .city .crane path { fill: none; stroke: var(--c-accent-deep); stroke-width: 2.2; }
   .city .landmark { pointer-events: none; }
   .city .block { cursor: pointer; }
-  .city .is-project .roof { fill: var(--c-accent); }
-  .city .is-project .left { fill: var(--c-accent-lit); }
-  .city .is-project .front { fill: var(--c-accent-deep); }
-  .city .is-project .right,
-  .city .is-project .yard { fill: var(--c-accent-dark); }
-  .city .is-project .windows { stroke: var(--c-accent-window); }
+  .city .is-project:not(.has-home) .roof { fill: var(--c-accent); }
+  .city .is-project:not(.has-home) .left { fill: var(--c-accent-lit); }
+  .city .is-project:not(.has-home) .front { fill: var(--c-accent-deep); }
+  .city .is-project:not(.has-home) .right,
+  .city .is-project:not(.has-home) .yard { fill: var(--c-accent-dark); }
+  .city .is-project:not(.has-home) .windows { stroke: var(--c-accent-window); }
   .city .block.is-down .plot { opacity: 1; }
   @media (hover: hover) {
     .city .block:not(.is-project):hover .roof { fill: var(--c-hover); }

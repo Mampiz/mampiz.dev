@@ -1,14 +1,40 @@
 ---
 /** A block with a known building on it. Its name shows when you rest on it. */
-import { club, landmark } from "../lib/landmarks";
+import { club, landmark, wheel } from "../lib/landmarks";
+import type { Part } from "../lib/landmarks";
 import type { Block } from "../lib/city";
 interface Props { block: Block }
 const { block } = Astro.props;
+const WHY: Record<string, string> = {
+  "Tres Xemeneies": "Lose one of the three and it comes back.",
+  Razzmatazz: "A club, because the project is a backstage.",
+  "Arc de Triomf": "A gate, with somebody checking who comes in.",
+  "Calatrava and Collserola towers": "When one goes quiet, the other answers.",
+  "Monument a Colom": "In Catalan, colom is also a pigeon.",
+};
+// Runs of parts that belong together, so one of them can move on its own.
+const runs: { g?: string; parts: Part[] }[] = [];
+for (const part of landmark(block)) {
+  if (!runs.length || runs.at(-1)!.g !== part.g) runs.push({ g: part.g, parts: [] });
+  runs.at(-1)!.parts.push(part);
+}
+const hub = block.icon === "Tibidabo" ? wheel(block) : null;
 const night = block.icon === "Razzmatazz" ? club(block) : null;
 ---
 
-<title>{block.icon}</title>
-{landmark(block).map((p) => <path class={p.c} d={p.d} />)}
+<title>{WHY[block.icon!] ? `${block.icon}. ${WHY[block.icon!]}` : block.icon}</title>
+{runs.map(({ g, parts }) => g
+  ? <g class={g}>{parts.map((p) => <path class={p.c} d={p.d} />)}</g>
+  : parts.map((p) => <path class={p.c} d={p.d} />))}
+{hub && (
+  <g transform={`matrix(1 0.53 0 1 ${hub[0]} ${hub[1]})`}>
+    <path class="strut" d="M0 0L-6 19M0 0L6 19" />
+    <g class="wheel">
+      <circle r="14" /><path d="M-14 0H14M0 -14V14M-10 -10L10 10M10 -10L-10 10" />
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <circle class="cabin" cx={14 * Math.cos((a * Math.PI) / 180)} cy={14 * Math.sin((a * Math.PI) / 180)} r="2.200" />)}
+    </g>
+  </g>
+)}
 {night && (
   <Fragment>
     <text class="club" transform={`matrix(1 0.53 0 1 ${night.sign[0]} ${night.sign[1]})`} textLength={night.width} lengthAdjust="spacingAndGlyphs">RAZZMATAZZ</text>
@@ -27,15 +53,43 @@ const night = block.icon === "Razzmatazz" ? club(block) : null;
   .city .egg { fill: var(--c-roof); }
   .city .frieze { fill: var(--c-shadow); stroke-width: 0.8; }
   .city .bars { fill: none; stroke: var(--c-roof); stroke-width: 0.9; }
-  .city .mast { fill: none; stroke-width: 1.4; }
+  .city .strut, .city .cable, .city .weave { fill: none; stroke-width: 1.4; }
+  .city .cable, .city .weave { stroke-width: 0.8; }
+  .city .ring { fill: none; stroke-width: 3.2; stroke: var(--c-lit); stroke-linecap: round; }
+  .city .ring.edge { stroke-width: 5.4; stroke: var(--c-draw); }
+  .city .wheel circle, .city .wheel path { fill: none; }
+  .city .wheel .cabin { fill: var(--c-pane); stroke-width: 0.6; }
+  .city .fish, .city .ripple { fill: var(--c-roof); }
+  .city .ripple.dark { fill: var(--c-shadow); }
+  .city .ripple, .city .tile { stroke: none; }
+  .city .tile { fill: var(--c-garden); }
+  .city .tile.dark { fill: var(--c-tree); }
+  .city .statue { fill: var(--c-draw); }
+  .city .has-home .statue { fill: var(--c-lit); }
+  .city .board { fill: none; stroke: none; }
+  .city .base { fill: var(--c-ground); }
+  /* A project's building turns the colours round: dark by day, lit by night. */
+  .city .has-home {
+    --c-roof: #2b2b2b; --c-lit: #1d1d1d; --c-wall: #121212; --c-shadow: #000; --c-ground: #121212;
+    --c-draw: #ffe27a; --c-window: #ffe27a; --c-pane: #ffe27a; --c-portal: #ffe27a; --c-star: #ffe27a;
+    --c-accent: #ffe27a; --c-tree: #ffe27a; --c-garden: #121212;
+  }
+  [data-theme="dark"] .city .has-home {
+    --c-roof: #ffd21f; --c-lit: #f2c200; --c-wall: #e6b800; --c-shadow: #8a6d00; --c-ground: #d9ae00;
+    --c-draw: #121212; --c-window: #121212; --c-pane: #121212; --c-portal: #121212;
+    --c-accent: #121212; --c-tree: #121212; --c-garden: #d9ae00;
+  }
+  [data-theme="dark"] .city .has-home .board { fill: #121212; }
   .city .frond { fill: none; stroke: var(--c-tree); stroke-width: 1.6; stroke-linecap: round; }
-  .city .club { font: 800 9.500px var(--font-sans); fill: var(--c-text); }
+  .city .club { font: 800 9.500px var(--font-sans); fill: var(--c-star); }
   /* The club is shut by day. */
   .city .queue { display: none; }
   .city .person path, .city .person circle { fill: var(--c-text); stroke: none; }
   [data-theme="dark"] .city .queue { display: inline; }
-  [data-theme="dark"] .city .club { fill: var(--c-star); filter: drop-shadow(0 0 3px #ffd21f); }
+  [data-theme="dark"] .city .club { fill: #ffd21f; filter: drop-shadow(0 0 3px #ffd21f); }
   @media (prefers-reduced-motion: no-preference) {
+    .city .wheel { animation: turn 50s linear infinite; }
+    @keyframes turn { to { transform: rotate(360deg); } }
     [data-theme="dark"] .city .person { animation: shuffle 5s ease-in-out infinite; }
     [data-theme="dark"] .city .goes-in { animation-name: goes-in; }
     [data-theme="dark"] .city .joins { animation-name: joins; }

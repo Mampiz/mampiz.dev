@@ -85,19 +85,36 @@ export const SITES: Record<string, Pt> = {
   birdvision: [-2, -3],
 };
 
+/** The building each project lives in. There is a reason for every pair. */
+export const HOMES: Record<string, string> = {
+  // Three equal towers: lose one and it comes back.
+  "webapp-operator": "Tres Xemeneies",
+  // A club, for the backstage.
+  "idp-backstage": "Razzmatazz",
+  // A gate, with somebody checking who comes in.
+  "provenance-gate": "Arc de Triomf",
+  // Two telecom towers: when one goes quiet the other answers.
+  "llm-gateway": "Calatrava and Collserola towers",
+  // Colom is Catalan for Columbus, and for pigeon.
+  birdvision: "Monument a Colom",
+};
+
 /**
- * Blocks with a building you would recognise. Few, spread out and no taller
- * than their neighbours need, so the church and the projects still lead.
- * Drawn in landmarks.ts.
+ * Other blocks with a building you would recognise. Few, spread out and kept
+ * low, so the church and the projects still lead. The ones that are far from
+ * the centre in Barcelona are far from it here. Drawn in landmarks.ts.
  */
 export const ICONS: Record<string, Pt> = {
-  Razzmatazz: [1, 4],
   "La Monumental": [1, -1],
   "Mercat de Sant Antoni": [-1, 5],
   "La Pedrera": [3, -1],
-  "Arc de Triomf": [1, -3],
   "Casa de les Punxes": [0, 1],
   "Els Encants": [4, 2],
+  "Mercat de Santa Caterina": [-2, 7],
+  "Park Güell": [-4, 8],
+  Tibidabo: [1, -5],
+  "Peix d'Or": [3, -3],
+  "Hotel Vela": [6, -1],
 };
 
 const same = (a: Pt, b: Pt) => a[0] === b[0] && a[1] === b[1];
@@ -119,7 +136,7 @@ function build(): Block[] {
       const cell: Pt = [u, v];
       if (!inFrame(project(cell)) || same(cell, SAGRADA) || [...PARKS, GLORIES].some((p) => same(p, cell))) continue;
       const name = Object.keys(SITES).find((k) => same(SITES[k], cell));
-      const icon = Object.keys(ICONS).find((k) => same(ICONS[k], cell));
+      const icon = name ? HOMES[name] : Object.keys(ICONS).find((k) => same(ICONS[k], cell));
       // Small, repeatable differences in height keep the roofs from looking printed.
       const height = 0.135 + (((u * 7 + v * 13) % 5) + 5) % 5 * 0.014;
       const full = octagon(u, v, HALF, CUT);
@@ -191,8 +208,19 @@ export const parks = PARKS.map(([u, v]) => ({
   }),
 }));
 
-/** Footprint of a site, and the point its label pole stands on. */
-export const siteTop = (name: string): Pt => project([SITES[name][0] - 0.28, SITES[name][1] - 0.28], 0.16);
+/** Where a project's label is fixed to its building, and how long the pole is. */
+const TOPS: Record<string, [number, number, number, number]> = {
+  "webapp-operator": [0, 0, 0.9, 8],
+  "idp-backstage": [-0.3, -0.24, 0.37, 26],
+  "provenance-gate": [0, 0, 0.5, 18],
+  "llm-gateway": [0.15, -0.15, 0.92, 8],
+  birdvision: [0, 0, 0.83, 8],
+};
+export const labelAt = (name: string) => {
+  const [u, v, z, pole] = TOPS[name];
+  const [x, y] = project([SITES[name][0] + u, SITES[name][1] + v], z);
+  return { x: r(x), y: r(y), pole };
+};
 
 export type Spire = { body: string; shade: string; slits: string; bands: string; x: number; top: number; finial: "cross" | "star" | "tip"; group: "back" | "roof" | "front" };
 
@@ -334,4 +362,3 @@ export function cuboid([u, v]: Pt, half: number, z0: number, tall: number) {
 
 /** A point on a project's block, in screen units. */
 export const spot = (name: string, u: number, v: number, z = 0): Pt => project([SITES[name][0] + u, SITES[name][1] + v], z).map(r) as Pt;
-export const roofOf = (name: string) => blocks.find((b) => b.project === name)!.height;
