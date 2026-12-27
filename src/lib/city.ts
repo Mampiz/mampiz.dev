@@ -175,60 +175,96 @@ export const parks = PARKS.map(([u, v]) => ({
 /** Footprint of a site, and the point its label pole stands on. */
 export const siteTop = (name: string): Pt => project([SITES[name][0] - 0.28, SITES[name][1] - 0.28], 0.16);
 
-export type Spire = { body: string; shade: string; slits: string; x: number; top: number; finial: "cross" | "star" | "tip"; depth: number };
-
-/** Towers by position on the footprint, half width and height. The tallest is Jesus Christ. */
-const TOWERS: [number, number, number, number, Spire["finial"]?][] = [
-  [-0.22, -0.38, 7.5, 1.5], [-0.08, -0.38, 8.5, 1.72], [0.07, -0.38, 8.5, 1.72], [0.21, -0.38, 7.5, 1.5],
-  [-0.34, 0, 14, 2.2, "star"],
-  [-0.13, -0.13, 11, 2.12], [0.14, -0.13, 11, 2.12],
-  [0, 0, 18, 2.85, "cross"],
-  [-0.13, 0.14, 11, 2.12], [0.14, 0.14, 11, 2.12],
-  [-0.29, 0.38, 8, 1.42], [-0.15, 0.38, 9, 1.66], [-0.01, 0.38, 9, 1.66], [0.13, 0.38, 8, 1.42],
-];
+export type Spire = { body: string; shade: string; slits: string; bands: string; x: number; top: number; finial: "cross" | "star" | "tip"; group: "back" | "roof" | "front" };
 
 const outline = (x: number, y: number, H: number, half: (t: number) => number) => {
   const left: string[] = [];
   const right: string[] = [];
   const mid = [`${r(x)} ${r(y)}`, `${r(x)} ${r(y - H)}`];
-  for (let i = 0; i <= 10; i++) {
-    const t = i / 10;
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14;
     left.push(`${r(x - half(t))} ${r(y - H * t)}`);
     right.unshift(`${r(x + half(t))} ${r(y - H * t)}`);
   }
   return { body: `M${left.join("L")}L${right.join("L")}Z`, shade: `M${mid.join("L")}L${right.join("L")}Z` };
 };
 
-export const spires: Spire[] = TOWERS.map(([u, v, w, h, finial = "tip"]) => {
-  const [x, y] = project([u, v]);
-  const H = h * Z;
-  const half = (t: number) => w * Math.sqrt(1 - t) * (1 - 0.1 * t);
-  let slits = "";
-  // Rows of tall openings, the way the bell towers are pierced.
-  for (let t = 0.3; t < 0.84; t += 0.085)
-    for (const k of w > 10 ? [-0.55, 0, 0.55] : [-0.42, 0.42]) slits += `M${r(x + half(t) * k)} ${r(y - H * t)}v${r(-H * 0.045)}`;
-  return { ...outline(x, y, H, half), slits, x: r(x), top: r(y - H), finial, depth: u + v };
-}).sort((a, b) => a.depth - b.depth);
+/** The church, in steps: outer walls, then the raised nave the central towers stand on. */
+const LOW = 0.46;
+const HIGH = 0.74;
+const slab = (u0: number, u1: number, v0: number, v1: number, z0: number, z1: number) => {
+  const wall = (p: Pt, q: Pt) =>
+    "M" + [project(p, z1), project(q, z1), project(q, z0), project(p, z0)].map(([x, y]) => `${r(x)} ${r(y)}`).join("L") + "Z";
+  return { left: wall([u0, v1], [u1, v1]), right: wall([u1, v0], [u1, v1]), roof: path([[u0, v0], [u1, v0], [u1, v1], [u0, v1]], z1) };
+};
+export const aisles = slab(-0.35, 0.35, -0.3, 0.3, 0, LOW);
+export const nave = slab(-0.31, 0.27, -0.18, 0.18, LOW, HIGH);
 
-const NAVE: Pt[] = [[-0.36, -0.32], [0.38, -0.32], [0.38, 0.32], [-0.36, 0.32]];
-export const nave = blockPaths({ id: -1, shape: NAVE, courtyard: false, height: 0.62, depth: 0 });
+/**
+ * Towers by position, half width, foot and tip. Four bell towers on each side
+ * facade; on the roof the four Evangelists, Mary and, tallest, Jesus Christ.
+ */
+const TOWERS: [number, number, number, number, number, Spire["group"], Spire["finial"]?][] = [
+  [-0.24, -0.35, 8, 0, 1.42, "back"], [-0.09, -0.35, 9, 0, 1.62, "back"], [0.06, -0.35, 9, 0, 1.62, "back"], [0.21, -0.35, 8, 0, 1.42, "back"],
+  [-0.24, 0, 12, HIGH, 2.12, "roof", "star"],
+  [-0.1, -0.11, 9.5, HIGH, 2, "roof"], [0.14, -0.11, 9.5, HIGH, 2, "roof"],
+  [0.02, 0, 15, HIGH, 2.72, "roof", "cross"],
+  [-0.1, 0.11, 9.5, HIGH, 2, "roof"], [0.14, 0.11, 9.5, HIGH, 2, "roof"],
+  [-0.24, 0.35, 8, 0, 1.42, "front"], [-0.09, 0.35, 9, 0, 1.62, "front"], [0.06, 0.35, 9, 0, 1.62, "front"], [0.21, 0.35, 8, 0, 1.42, "front"],
+];
+
+export const spires: Spire[] = TOWERS.map(([u, v, w, foot, tip, group, finial = "tip"]) => {
+  const [x, y] = project([u, v], foot);
+  const H = (tip - foot) * Z;
+  // A paraboloid: nearly straight walls that close quickly at the top.
+  const half = (t: number) => Math.max(1.3 * (1 - t), w * (1 - t ** 1.9) * (1 - 0.12 * t));
+  let slits = "";
+  let bands = "";
+  const from = foot ? 0.12 : 0.34;
+  // Rows of tall openings, the way the bell towers are pierced.
+  for (let t = from; t < 0.8; t += foot ? 0.1 : 0.075)
+    for (const k of w > 10 ? [-0.6, -0.2, 0.2, 0.6] : [-0.5, 0, 0.5]) slits += `M${r(x + half(t) * k)} ${r(y - H * t)}v${r(-H * 0.04)}`;
+  for (const t of [from - 0.04, 0.82, 0.89]) bands += `M${r(x - half(t))} ${r(y - H * t)}q${r(half(t))} ${r(half(t) * 0.5)} ${r(half(t) * 2)} 0`;
+  return { ...outline(x, y, H, half), slits, bands, x: r(x), top: r(y - H), finial, group };
+});
 export const plinth = path(octagon(0, 0, HALF, CUT));
 
-/** A pointed doorway standing on a wall between two footprint points. */
-function portal(a: Pt, b: Pt, height: number): string {
-  const [x1, y1] = project(a);
-  const [x2, y2] = project(b);
-  const H = height * Z;
-  const tip = [(x1 + x2) / 2, (y1 + y2) / 2 - H];
-  return `M${r(x1)} ${r(y1)}V${r(y1 - H * 0.45)}Q${r(x1)} ${r(y1 - H * 0.8)} ${r(tip[0])} ${r(tip[1])}Q${r(x2)} ${r(y2 - H * 0.8)} ${r(x2)} ${r(y2 - H * 0.45)}V${r(y2)}Z`;
-}
-export const portals = [
-  portal([-0.27, 0.42], [-0.17, 0.42], 0.34),
-  portal([-0.14, 0.42], [-0.02, 0.42], 0.5),
-  portal([0.01, 0.42], [0.11, 0.42], 0.34),
-  portal([0.38, 0.14], [0.38, 0.02], 0.4),
-  portal([0.38, -0.02], [0.38, -0.14], 0.4),
-];
+type Wall = (along: number, z: number) => Pt;
+const onRight = (u: number): Wall => (along, z) => project([u, along], z);
+const onLeft = (v: number): Wall => (along, z) => project([along, v], z);
+const at = ([x, y]: Pt) => `${r(x)} ${r(y)}`;
+
+/** A pointed arch drawn on a wall. */
+const arch = (wall: Wall, mid: number, half: number, z0: number, z1: number) =>
+  `M${at(wall(mid - half, z0))}L${at(wall(mid - half, z0 + (z1 - z0) * 0.5))}Q${at(wall(mid - half, z0 + (z1 - z0) * 0.82))} ${at(wall(mid, z1))}Q${at(wall(mid + half, z0 + (z1 - z0) * 0.82))} ${at(wall(mid + half, z0 + (z1 - z0) * 0.5))}L${at(wall(mid + half, z0))}Z`;
+/** A round window, seen at the wall's angle. */
+const rose = (wall: Wall, mid: number, z: number, size: number) =>
+  "M" + Array.from({ length: 16 }, (_, i) => at(wall(mid + Math.cos((i * Math.PI) / 8) * size, z + Math.sin((i * Math.PI) / 8) * size * 0.95))).join("L") + "Z";
+const shape = (wall: Wall, pts: Pt[]) => `M${pts.map(([a, z]) => at(wall(a, z))).join("L")}Z`;
+
+const glory = onRight(0.355);
+const nativity = onLeft(0.41);
+/** Front of the church, from the back layer to the nearest. */
+export const facade = {
+  /** Windows of the raised nave, seen over the lower roof. */
+  high: [
+    ...[-0.24, -0.15, -0.06, 0.03, 0.12, 0.21].map((u) => arch(onLeft(0.18), u, 0.026, LOW + 0.05, HIGH - 0.05)),
+    ...[-0.11, 0, 0.11].map((v) => arch(onRight(0.27), v, 0.032, LOW + 0.05, HIGH - 0.04)),
+  ],
+  /** The main front: a stepped gable, a rose window and three doors. */
+  gable: shape(glory, [[-0.3, 0], [-0.3, 0.46], [-0.2, 0.6], [-0.13, 0.52], [0, 0.88], [0.13, 0.52], [0.2, 0.6], [0.3, 0.46], [0.3, 0]]),
+  rose: rose(glory, 0, 0.56, 0.07),
+  doors: [arch(glory, -0.19, 0.055, 0, 0.32), arch(glory, 0, 0.075, 0, 0.43), arch(glory, 0.19, 0.055, 0, 0.32)],
+  /** The Nativity porch, in front of its four bell towers. */
+  porch: shape(nativity, [[-0.3, 0], [-0.3, 0.3], [-0.215, 0.52], [-0.13, 0.36], [-0.015, 0.8], [0.1, 0.36], [0.185, 0.52], [0.27, 0.3], [0.27, 0]]),
+  porchDoors: [arch(nativity, -0.215, 0.05, 0, 0.36), arch(nativity, -0.015, 0.075, 0, 0.56), arch(nativity, 0.185, 0.05, 0, 0.36)],
+};
+
+/** Pinnacles along the roof edges, each with its ball of fruit. */
+export const pinnacles = ([[0.35, -0.3, LOW], [0.35, -0.16, LOW], [0.35, 0.16, LOW], [0.27, -0.18, HIGH], [0.27, 0.18, HIGH], [0.27, 0, HIGH], [-0.02, 0.18, HIGH], [0.12, 0.18, HIGH], [-0.17, 0.18, HIGH]] as [number, number, number][]).map(([u, v, z]) => {
+  const [x, y] = project([u, v], z);
+  return { d: `M${r(x - 2.6)} ${r(y)}L${r(x)} ${r(y - 13)}L${r(x + 2.6)} ${r(y)}Z`, x: r(x), y: r(y - 14) };
+});
 
 /** Torre Glòries, where the Diagonal meets the grid lower down. */
 export const glories = (() => {
@@ -267,3 +303,16 @@ export const craneAt = (block: Block): Pt => {
 /** One block on its own, for the replicas in the operator demo. */
 export const single = blockPaths({ id: -1, shape: octagon(0, 0, HALF, CUT), courtyard: true, height: 0.2, depth: 0 });
 export const SINGLE_BOX = `${ORIGIN[0] - 72} ${ORIGIN[1] - 68} 144 116`;
+
+/** A small box standing at height z0, for the things that happen on a project's roof. */
+export function cuboid([u, v]: Pt, half: number, z0: number, tall: number) {
+  const z1 = z0 + tall;
+  const [a, b, c, d]: Pt[] = [[u - half, v - half], [u + half, v - half], [u + half, v + half], [u - half, v + half]];
+  const face = (p: Pt, q: Pt) =>
+    "M" + [project(p, z1), project(q, z1), project(q, z0), project(p, z0)].map(([x, y]) => `${r(x)} ${r(y)}`).join("L") + "Z";
+  return { left: face(d, c), right: face(b, c), roof: path([a, b, c, d], z1) };
+}
+
+/** A point on a project's block, in screen units. */
+export const spot = (name: string, u: number, v: number, z = 0): Pt => project([SITES[name][0] + u, SITES[name][1] + v], z).map(r) as Pt;
+export const roofOf = (name: string) => blocks.find((b) => b.project === name)!.height;

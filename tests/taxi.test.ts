@@ -5,7 +5,7 @@ import { crossings, Drive, fleet, taxi } from "../src/lib/taxi.ts";
 test("taxis stay on the streets for a long drive and never jump", () => {
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  assert.equal(fleet.length, 10);
+  assert.equal(fleet.length, 5);
   for (const { from, to } of fleet) {
     const drive = new Drive(from, to, random);
     let last = drive.pose.at;

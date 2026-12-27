@@ -174,14 +174,9 @@ export class Drive {
 const STARTS: { from: Pt; to: Pt; free: boolean }[] = [
   { from: [1, -1], to: [2, -1], free: true },
   { from: [0, 2], to: [0, 3], free: false },
-  { from: [3, -1], to: [3, 0], free: true },
-  { from: [2, 1], to: [1, 1], free: false },
+  { from: [4, -2], to: [4, -3], free: true },
   { from: [-1, 6], to: [0, 6], free: true },
-  { from: [0, -4], to: [0, -3], free: true },
-  { from: [4, -2], to: [4, -3], free: false },
-  { from: [2, 5], to: [1, 5], free: true },
   { from: [5, 1], to: [5, 0], free: false },
-  { from: [-3, 8], to: [-2, 8], free: false },
 ];
 export const fleet = STARTS.filter((s) => crossings.has(key(...s.from)) && crossings.has(key(...s.to)));
 

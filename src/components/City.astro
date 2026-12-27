@@ -1,7 +1,8 @@
 ---
-import { avenue, blocks, blockPaths, glories, nave, parks, PARTS, plinth, portals, spires, siteTop, SITES, VIEW } from "../lib/city";
+import { avenue, blocks, blockPaths, glories, aisles, facade, nave, parks, PARTS, pinnacles, plinth, spires, siteTop, SITES, VIEW } from "../lib/city";
 import type { Block } from "../lib/city";
 import { Drive, fleet, place, taxi } from "../lib/taxi";
+import Signs from "./Signs.astro";
 import { projects } from "../data/site";
 
 const names = Object.fromEntries(projects.map((p) => [p.slug, p.name]));
@@ -28,8 +29,7 @@ const taxis = fleet.map(({ from, to, free }) => {
 const delay = (depth: number) => `--d:${Math.round((depth + 12) * 24)}ms`;
 scene.push(...taxis.map((t, cab) => ({ depth: t.depth, cab })));
 scene.sort((a, b) => a.depth - b.depth);
-const behind = spires.filter((s) => s.depth < 0.2);
-const before = spires.filter((s) => s.depth >= 0.2);
+const layer = (group: string) => spires.filter((s) => s.group === group);
 ---
 
 <div class="city" data-city>
@@ -55,7 +55,7 @@ const before = spires.filter((s) => s.depth >= 0.2);
         return (
           <g class:list={["block", `t${tone}`, block.project && "is-project"]} data-block={block.id} data-z={depth} style={delay(depth)}>
             <path class="plot" d={blockPaths(block, 0).roof} />
-            <g class="mass">{PARTS.map((part) => p[part] && <path class={part} d={p[part]} />)}</g>
+            <g class="mass">{PARTS.map((part) => p[part] && <path class={part} d={p[part]} />)}{block.project && <Signs name={block.project} />}</g>
           </g>
         );
       }
@@ -78,25 +78,38 @@ const before = spires.filter((s) => s.depth >= 0.2);
             </g>
           ))}
           <path class="plinth" d={plinth} />
-          {[behind, null, before].map((set) =>
-            set ? (
-              set.map((s) => (
+          {["back", "church", "roof", "front"].map((group) => (
+            <Fragment>
+              {group === "church" && (
+                <Fragment>
+                  <path class="left" d={aisles.left} /><path class="right" d={aisles.right} /><path class="roof" d={aisles.roof} />
+                  <path class="left" d={nave.left} /><path class="right" d={nave.right} /><path class="roof" d={nave.roof} />
+                  {facade.high.map((d) => <path class="pane" d={d} />)}
+                </Fragment>
+              )}
+              {group === "front" && (
+                <Fragment>
+                  {pinnacles.map((q) => <Fragment><path class="spire" d={q.d} /><circle class="fruit" cx={q.x} cy={q.y} r="2" /></Fragment>)}
+                  <path class="gable" d={facade.gable} />
+                  <path class="pane" d={facade.rose} />
+                  {facade.doors.map((d) => <path class="portal" d={d} />)}
+                </Fragment>
+              )}
+              {layer(group).map((s) => (
                 <g>
                   <path class="spire" d={s.body} />
                   <path class="shade" d={s.shade} />
                   <path class="slits" d={s.slits} />
-                  {s.finial === "cross" && <path class="cross" d={`M${s.x} ${s.top + 3}v-24m-8 8h16`} />}
-                  {s.finial === "star" && <path class="tip" d={`M${s.x} ${s.top - 12}l2.500 7 7 2-7 2.500-2.500 7-2.500-7-7-2.500 7-2z`} />}
-                  {s.finial === "tip" && <circle class="tip" cx={s.x} cy={s.top - 2} r="3.4" />}
+                  <path class="bands" d={s.bands} />
+                  {s.finial === "cross" && <path class="cross" d={`M${s.x - 2.5} ${s.top + 3}v-11h-7v-5h7v-9h5v9h7v5h-7v11z`} />}
+                  {s.finial === "star" && <Fragment><circle class="glow" cx={s.x} cy={s.top - 6} r="17" /><path class="star" d={`M${s.x} ${s.top - 19}l3 8.500 8.500-2.500-5 7 5 7-8.500-2.500-3 8.500-3-8.500-8.500 2.500 5-7-5-7 8.500 2.500z`} /></Fragment>}
+                  {s.finial === "tip" && <path class="tip" d={`M${s.x} ${s.top - 10}l3.500 5-3.500 6-3.500-6z`} />}
                 </g>
-              ))
-            ) : (
-              <g>
-                <path class="left" d={nave.left} /><path class="right" d={nave.right} /><path class="roof" d={nave.roof} />
-              </g>
-            ),
-          )}
-          {portals.map((d) => <path class="portal" d={d} />)}
+              ))}
+            </Fragment>
+          ))}
+          <path class="porch" d={facade.porch} />
+          {facade.porchDoors.map((d) => <path class="portal" d={d} />)}
         </g>
       );
     })}
@@ -151,7 +164,15 @@ const before = spires.filter((s) => s.depth >= 0.2);
   .city .shade { fill: var(--c-shadow); stroke: none; opacity: 0.75; }
   .city .tip { fill: var(--c-accent); }
   .city .portal { fill: var(--c-portal); }
-  .city .cross { fill: none; stroke-width: 3; }
+  .city .cross { fill: var(--c-star); }
+  .city .star { fill: var(--c-star); }
+  .city .glow { fill: var(--c-star); stroke: none; opacity: 0; }
+  [data-theme="dark"] .city .glow { opacity: 0.22; }
+  .city .bands { fill: none; stroke-width: 0.9; }
+  .city .gable { fill: var(--c-wall); }
+  .city .porch { fill: var(--c-roof); }
+  .city .pane { fill: var(--c-pane); stroke-width: 0.8; }
+  .city .fruit { fill: var(--c-accent); stroke-width: 0.6; }
   .city .trunk { fill: none; }
   .city .panel { fill: var(--c-accent); }
   .city .p1 { fill: var(--c-tree); }
