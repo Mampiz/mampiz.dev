@@ -1,0 +1,16 @@
+---
+import { taxi } from "../lib/taxi";
+
+interface Props {
+  /** Which way it points, in degrees on the street plan. */
+  heading?: number;
+  class?: string;
+}
+const { heading = 0, class: name } = Astro.props;
+const parts = taxi((heading * Math.PI) / 180, 8).filter((p) => p.cls !== "beam");
+---
+
+{/* The same taxi as in the city, close up. The green light means it is free. */}
+<svg class:list={["taxi is-free", name]} viewBox="-190 -165 380 270" aria-hidden="true">
+  {parts.map((p) => <path class={p.cls} d={p.d} />)}
+</svg>

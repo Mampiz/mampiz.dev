@@ -62,9 +62,9 @@ function octagon(cu: number, cv: number, half: number, cut: number): Pt[] {
   ];
 }
 
-const HALF = 0.4;
-const CUT = 0.115;
-const YARD = 0.22;
+const HALF = 0.365;
+const CUT = 0.11;
+const YARD = 0.2;
 
 /** The Diagonal: a strip at an angle to the grid. */
 const SLOPE = Math.atan(0.42);
@@ -88,7 +88,7 @@ export const SITES: Record<string, Pt> = {
 const same = (a: Pt, b: Pt) => a[0] === b[0] && a[1] === b[1];
 
 /** The drawing leaves the headline and the menu clear. */
-function inFrame([x, y]: Pt): boolean {
+export function inFrame([x, y]: Pt): boolean {
   if (x < -100 || x > VIEW.w + 100 || y < 170 || y > VIEW.h + 60) return false;
   return !(x < 1420 && y < 690 - Math.max(0, x - 1120) * 0.35);
 }
@@ -173,7 +173,7 @@ export const parks = PARKS.map(([u, v]) => ({
 }));
 
 /** Footprint of a site, and the point its label pole stands on. */
-export const siteTop = (name: string): Pt => project([SITES[name][0] - 0.31, SITES[name][1] - 0.31], 0.16);
+export const siteTop = (name: string): Pt => project([SITES[name][0] - 0.28, SITES[name][1] - 0.28], 0.16);
 
 export type Spire = { body: string; shade: string; slits: string; x: number; top: number; finial: "cross" | "star" | "tip"; depth: number };
 

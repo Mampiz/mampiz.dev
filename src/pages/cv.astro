@@ -2,7 +2,7 @@
 import Layout from "../layouts/Layout.astro";
 import Header from "../components/Header.astro";
 import { person, projects, experience, upstream } from "../data/site";
-import { nxp, tttech, skills, lines } from "../data/cv";
+import { profile, nxp, tttech, skills, lines } from "../data/cv";
 import { asset } from "../lib/url";
 
 const jobs = [
@@ -29,6 +29,7 @@ const bare = (url: string) => url.replace("https://", "");
         <li><a class="link" href={person.github}>{bare(person.github)}</a></li>
         <li><a class="link" href={person.linkedin}>{bare(person.linkedin)}</a></li>
       </ul>
+      <p class="profile">{profile}</p>
     </header>
     <section>
       <h2>Experience</h2>
@@ -77,6 +78,7 @@ const bare = (url: string) => url.replace("https://", "");
   section { margin-top: 2.25rem; }
   article + article { margin-top: 1rem; }
   .contact { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 0.75rem; }
+  .profile { margin-top: 1rem; max-width: 46rem; }
   .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
   .row p { color: var(--c-dim); }
   .points { margin-top: 0.35rem; padding-left: 1.1rem; list-style: disc; }

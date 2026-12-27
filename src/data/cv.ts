@@ -1,6 +1,8 @@
 import { dayJob, toolbox } from "./site";
 
 /** Extra lines the CV needs. Same facts as the public CV, nothing new. */
+export const profile =
+  "I write C and C++ for cars at NXP, and Kubernetes operators and platform tooling in Go in my own time. Five of my pull requests are merged into kubebuilder, OPA and Terraform's Azure provider.";
 export const nxp = dayJob.points;
 export const tttech = [
   "VIN generation and end-to-end sync between AUTOSAR components and the flash bootloader, which cut misalignment incidents in test flashing by 95%.",

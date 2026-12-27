@@ -32,6 +32,8 @@
   --c-wall: #ededea;
   --c-shadow: #c9c9c4;
   --c-window: #121212;
+  --c-taxi-line: #121212;
+  --c-taxi-glass: #dfe5e8;
   --c-portal: #121212;
   --c-accent-lit: #f2c200;
   --c-accent-dark: #121212;
@@ -86,6 +88,8 @@
   --c-wall: #0c0c0c;
   --c-shadow: #050505;
   --c-window: #ffd21f;
+  --c-taxi-line: #f7f7f4;
+  --c-taxi-glass: #55606a;
   --c-portal: #ffd21f;
   --c-accent-lit: #e6b800;
   --c-accent-dark: #8a6d00;
@@ -295,3 +299,16 @@
     accent-color: var(--c-accent-deep);
   }
 }
+
+/* The taxi, in the city and wherever else it stops. */
+.taxi path { stroke: var(--c-taxi-line); stroke-width: 0.7; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.taxi .coach { fill: #121212; }
+.taxi .tyre { fill: #000; }
+.taxi .door { fill: #ffd21f; }
+.taxi .glass { fill: var(--c-taxi-glass); }
+.taxi .head { fill: #fff; }
+.taxi .tail { fill: #e23b22; }
+.taxi .sign { fill: #fff; }
+.taxi.is-free .sign { fill: #2fd46f; }
+.taxi .beam { fill: #ffd21f; stroke: none; opacity: 0; }
+[data-theme="dark"] .taxi .beam { opacity: 0.3; }

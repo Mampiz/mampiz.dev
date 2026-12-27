@@ -1,5 +1,5 @@
 import { person, projects, experience, upstream } from "../data/site";
-import { nxp, tttech, skills, lines } from "../data/cv";
+import { profile, nxp, tttech, skills, lines } from "../data/cv";
 
 const WIDTH = 78;
 
@@ -34,6 +34,8 @@ export const GET = () =>
       person.email,
       person.github,
       person.linkedin,
+      "",
+      wrap(profile),
       head("Experience"),
       job(0, nxp),
       job(1, tttech).trimEnd(),

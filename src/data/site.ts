@@ -341,18 +341,28 @@ export const experience = [
     company: "NXP Semiconductors",
     role: "Software Engineer, automotive",
     dates: "Apr 2025 - Present",
-    text: "A low-latency message broker in C and C++ between an AUTOSAR ECU stack and Embedded Linux, more than ten services on a 10 ms cycle. Also the diagnostics and logging subsystem for 16 others, and artifact signing inside a secure boot chain.",
+    text: "Software that sits between an AUTOSAR ECU and the Embedded Linux side of the same car.",
+    points: [
+      "A low-latency message broker in C and C++: more than ten concurrent services on a 10 ms cycle.",
+      "Diagnostics, intrusion detection and logging for 16 subsystems, which cut incident triage time by 40%.",
+      "Certificate and artifact signing with a hardware security engine, inside a secure boot chain.",
+    ],
   },
   {
     company: "TTTech Auto",
     role: "Software Engineer, intern",
     dates: "Sep 2024 - Mar 2025",
-    text: "VIN generation and end-to-end sync between AUTOSAR components and the flash bootloader, which cut misalignment incidents in test flashing by 95%. Thirty AUTOSAR defects fixed with root cause analysis on test benches.",
+    text: "AUTOSAR components and vehicle diagnostics.",
+    points: [
+      "VIN generation and sync with the flash bootloader, which cut misalignment incidents in test flashing by 95%.",
+      "Thirty AUTOSAR defects fixed with root cause analysis on test benches.",
+    ],
   },
   {
     company: "EPSEVG, UPC",
     role: "Computer Engineering degree",
     dates: "2021 - 2026",
+    points: [] as string[],
     text: "Finished with BirdVision, a bird detection platform built with a local environmental association. Before that, a team of eight on Neby.",
   },
 ];

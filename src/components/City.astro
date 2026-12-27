@@ -1,6 +1,7 @@
 ---
 import { avenue, blocks, blockPaths, glories, nave, parks, PARTS, plinth, portals, spires, siteTop, SITES, VIEW } from "../lib/city";
 import type { Block } from "../lib/city";
+import { Drive, fleet, place, taxi } from "../lib/taxi";
 import { projects } from "../data/site";
 
 const names = Object.fromEntries(projects.map((p) => [p.slug, p.name]));
@@ -11,14 +12,22 @@ const labels = Object.keys(SITES).map((slug) => {
 });
 
 // Painted back to front, so everything has to be in one list.
-type Item = { depth: number; block?: Block; tree?: { x: number; y: number }; landmark?: "sagrada" | "glories" };
+type Item = { depth: number; block?: Block; tree?: { x: number; y: number }; landmark?: "sagrada" | "glories"; cab?: number };
 const scene: Item[] = [
   ...blocks.map((block) => ({ depth: block.depth, block })),
   ...avenue.map((tree) => ({ depth: tree.depth, tree })),
   { depth: 0.5, landmark: "sagrada" as const },
   { depth: glories.depth, landmark: "glories" as const },
 ].sort((a, b) => a.depth - b.depth);
+const taxis = fleet.map(({ from, to, free }) => {
+  const drive = new Drive(from, to);
+  drive.move(0.5);
+  const { at, angle } = drive.pose;
+  return { free, ...place(at), parts: taxi(angle) };
+});
 const delay = (depth: number) => `--d:${Math.round((depth + 12) * 24)}ms`;
+scene.push(...taxis.map((t, cab) => ({ depth: t.depth, cab })));
+scene.sort((a, b) => a.depth - b.depth);
 const behind = spires.filter((s) => s.depth < 0.2);
 const before = spires.filter((s) => s.depth >= 0.2);
 ---
@@ -30,21 +39,30 @@ const before = spires.filter((s) => s.depth >= 0.2);
     role="group"
     aria-label="Line drawing of Barcelona's Eixample around the Sagrada Família. Five blocks are links to projects."
   >
-    {scene.map(({ depth, block, tree, landmark }) => {
+    {scene.map(({ depth, block, tree, landmark, cab }) => {
+      if (cab !== undefined) {
+        const t = taxis[cab];
+        return (
+          <g class:list={["taxi", t.free && "is-free"]} data-z={depth} data-taxi={cab} transform={`translate(${t.x} ${t.y})`} aria-hidden="true">
+            <title>{t.free ? "Green light, so it is free. Click for a ride to the nearest project." : "Taken"}</title>
+            <g>{t.parts.map((p) => <path class={p.cls} d={p.d} />)}</g>
+          </g>
+        );
+      }
       if (block) {
         const p = blockPaths(block);
         const tone = (block.id * 7) % 5;
         return (
-          <g class:list={["block", `t${tone}`, block.project && "is-project"]} data-block={block.id} style={delay(depth)}>
+          <g class:list={["block", `t${tone}`, block.project && "is-project"]} data-block={block.id} data-z={depth} style={delay(depth)}>
             <path class="plot" d={blockPaths(block, 0).roof} />
             <g class="mass">{PARTS.map((part) => p[part] && <path class={part} d={p[part]} />)}</g>
           </g>
         );
       }
-      if (tree) return <g class="mass" style={delay(depth)}><path class="trunk" d={`M${tree.x} ${tree.y}v-7`} /><circle class="tree" cx={tree.x} cy={tree.y - 11} r="5.5" /></g>;
+      if (tree) return <g class="mass" data-z={depth} style={delay(depth)}><path class="trunk" d={`M${tree.x} ${tree.y}v-7`} /><circle class="tree" cx={tree.x} cy={tree.y - 11} r="5.5" /></g>;
       if (landmark === "glories")
         return (
-          <g class="landmark mass" style={delay(depth)} aria-hidden="true">
+          <g class="landmark mass" data-z={depth} style={delay(depth)} aria-hidden="true">
             <path class="lawn" d={glories.plaza} />
             <path class="spire" d={glories.body} />
             <path class="shade" d={glories.shade} />
@@ -52,7 +70,7 @@ const before = spires.filter((s) => s.depth >= 0.2);
           </g>
         );
       return (
-        <g class="landmark mass" style={delay(depth)} aria-hidden="true">
+        <g class="landmark mass" data-z={depth} style={delay(depth)} aria-hidden="true">
           {parks.map((park) => (
             <g>
               <path class="lawn" d={park.lawn} />
@@ -139,6 +157,7 @@ const before = spires.filter((s) => s.depth >= 0.2);
   .city .p1 { fill: var(--c-tree); }
   .city .p2 { fill: var(--c-garden); }
   .city .p3 { fill: var(--c-shadow); }
+  .city .taxi.is-free { cursor: pointer; }
   .city .crane { pointer-events: none; }
   .city .crane path { fill: none; stroke: var(--c-accent-deep); stroke-width: 2.2; }
   .city .landmark { pointer-events: none; }
@@ -289,5 +308,108 @@ const before = spires.filter((s) => s.depth >= 0.2);
         knock(free.splice(Math.floor(Math.random() * free.length), 1)[0].id);
     });
     say();
+  }
+</script>
+
+<script>
+  import { SITES } from "../lib/city";
+  import { Drive, fleet, place, taxi } from "../lib/taxi";
+
+  const svg = document.querySelector<SVGSVGElement>("[data-city] svg");
+  if (svg) {
+    const NS = "http://www.w3.org/2000/svg";
+    // Everything standing still, in paint order, so a taxi can go behind it.
+    const fixed = [...svg.querySelectorAll<SVGGElement>("[data-z]:not(.taxi)")].map((el) => ({ el, z: Number(el.dataset.z) }));
+    const slot = (z: number) => {
+      let lo = 0;
+      let hi = fixed.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (fixed[mid].z <= z) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    };
+    const cabs = fleet.map(({ from, to, free }, i) => {
+      const drive = new Drive(from, to);
+      drive.move(0.5);
+      return { el: svg.querySelector<SVGGElement>(`[data-taxi="${i}"]`)!, drive, free, slot: -1, angle: Infinity, pace: 0.2 + (i % 3) * 0.025, speed: 0 };
+    });
+
+    const paint = (cab: (typeof cabs)[number]) => {
+      const { at, angle } = cab.drive.pose;
+      const { x, y, depth } = place(at);
+      cab.el.setAttribute("transform", `translate(${x} ${y})`);
+      const next = slot(depth);
+      if (next !== cab.slot) {
+        cab.slot = next;
+        svg.insertBefore(cab.el, fixed[next]?.el ?? svg.querySelector(".site"));
+      }
+      if (Math.abs(angle - cab.angle) < 0.02) return;
+      cab.angle = angle;
+      cab.el.lastElementChild!.replaceChildren(
+        ...taxi(angle).map((p) => {
+          const path = document.createElementNS(NS, "path");
+          path.setAttribute("class", p.cls);
+          path.setAttribute("d", p.d);
+          return path;
+        }),
+      );
+    };
+
+    // One taxi at a time on each crossing. The first to get there goes first.
+    const held = new Map<string, number>();
+    const heldBy = (i: number) => [...held].filter(([, who]) => who === i).map(([k]) => k);
+    let last = 0;
+    let running = false;
+    const frame = (now: number) => {
+      if (!running) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      cabs.forEach((cab, i) => {
+        const { drive } = cab;
+        const here = drive.pose.at;
+        if (drive.entering && !held.has(drive.crossing)) held.set(drive.crossing, i);
+        const stop = drive.entering && held.get(drive.crossing) !== i;
+        const queue = cabs.some((other, j) => {
+          if (j === i) return false;
+          const [du, dv] = [other.drive.pose.at[0] - here[0], other.drive.pose.at[1] - here[1]];
+          const ahead = du * Math.cos(cab.angle) + dv * Math.sin(cab.angle);
+          const aside = Math.abs(dv * Math.cos(cab.angle) - du * Math.sin(cab.angle));
+          return ahead > 0 && ahead < 0.45 && aside < 0.08 && Math.cos(other.angle - cab.angle) > 0.5;
+        });
+        cab.speed += ((stop || queue ? 0 : cab.pace) - cab.speed) * Math.min(1, dt * 7);
+        drive.move(cab.speed * dt);
+        for (const k of heldBy(i)) if (k !== drive.crossing && !drive.leaving) held.delete(k);
+        paint(cab);
+      });
+      requestAnimationFrame(frame);
+    };
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    const update = () => {
+      const go = visible && !still.matches;
+      if (go && !running) {
+        running = true;
+        last = performance.now();
+        requestAnimationFrame(frame);
+      } else if (!go) running = false;
+    };
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    }).observe(svg);
+    still.addEventListener("change", update);
+
+    // A free taxi takes you to the nearest project.
+    svg.addEventListener("click", (event) => {
+      const el = (event.target as Element).closest<SVGGElement>(".taxi.is-free");
+      if (!el) return;
+      const [u, v] = cabs[Number(el.dataset.taxi)].drive.pose.at;
+      const [name] = Object.entries(SITES).sort(([, a], [, b]) => Math.hypot(a[0] - u, a[1] - v) - Math.hypot(b[0] - u, b[1] - v))[0];
+      el.classList.remove("is-free");
+      setTimeout(() => el.classList.add("is-free"), 12000);
+      document.getElementById(name)?.scrollIntoView();
+    });
   }
 </script>

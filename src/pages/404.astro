@@ -1,18 +1,22 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Header from "../components/Header.astro";
+import Taxi from "../components/Taxi.astro";
 import { person } from "../data/site";
 import { asset, siteBase } from "../lib/url";
 ---
 
 <Layout title={`Page not found | ${person.short}`} description="This page does not exist.">
   <Header />
-  <main class="shell section">
-    <h1 class="title">There is no page at this address</h1>
+  <main class="shell section grid items-center gap-x-16 gap-y-10 md:grid-cols-[1fr_20rem]">
+    <div>
+    <h1 class="title">The driver cannot find this address</h1>
     <p class="mt-5 max-w-[34rem] text-dim">
-      It may have moved. Everything on this site is reachable from the home page, except the
+      There is no page here, or it has moved. Everything on this site is reachable from the home page, except the
       <a class="link" href={asset("snake")}>small game</a>, which you have now found.
     </p>
     <a class="btn btn-primary mt-8" href={`${siteBase}/`}>Go to the home page</a>
+    </div>
+    <Taxi heading={90} class="w-full max-w-80" />
   </main>
 </Layout>
