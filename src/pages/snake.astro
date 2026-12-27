@@ -12,11 +12,6 @@ import { siteBase } from "../lib/url";
   <Header standalone />
 
   <main class="relative overflow-hidden pb-20 pt-28 md:pt-32">
-    <div
-      class="glow left-1/2 top-[-12rem] h-[24rem] w-[38rem] -translate-x-1/2 opacity-70"
-      aria-hidden="true"
-    >
-    </div>
 
     <div class="shell relative">
       <div class="mx-auto max-w-[38rem]">
@@ -141,18 +136,6 @@ import { siteBase } from "../lib/url";
           </p>
           <a href={`${siteBase}/`} class="link text-sm text-dim">
             Back to the work
-            <svg
-              class="arrow h-3 w-3"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M7 17 17 7M9 7h8v8"></path>
-            </svg>
           </a>
         </div>
       </div>
@@ -213,7 +196,7 @@ import { siteBase } from "../lib/url";
       const css = getComputedStyle(document.documentElement);
       const read = (name: string) => css.getPropertyValue(name).trim();
       return {
-        bg: read("--c-bg-soft"),
+        bg: read("--c-surface"),
         grid: read("--c-line"),
         body: read("--c-accent"),
         head: read("--c-text"),

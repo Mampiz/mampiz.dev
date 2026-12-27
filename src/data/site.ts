@@ -7,10 +7,9 @@ export const person = {
   email: "josepmampel20@gmail.com",
   github: "https://github.com/Mampiz",
   linkedin: "https://linkedin.com/in/josep-mampel-marques",
-  tagline: "Some Go, some Kubernetes, one bird detector.",
-  cardLine: "A software engineer who builds the parts nobody notices until they fail.",
+  tagline: "Software engineer in Barcelona.",
   summary:
-    "A Kubernetes operator, an internal developer platform, admission control tied to build provenance, a concurrent Go gateway and a computer vision pipeline.",
+    "I build software that repairs itself. Five projects in Go, Kubernetes and computer vision, each with a small working model you can break.",
 } as const;
 
 export type Metric = { value: string; label: string };
@@ -18,23 +17,12 @@ export type Metric = { value: string; label: string };
 export type MediaItem = {
   /** File under /public/media, without the base path. */
   src: string;
-  /** Static frame shown until the card is hovered or focused. */
-  poster?: string;
   alt: string;
   caption?: string;
 };
 
-/**
- * What a project shows on the landing panels: either a real screenshot or, for
- * variety in a row of five, its headline figure.
- */
-export type Cover =
-  | { kind: "image"; src: string }
-  | { kind: "figure"; figure: string; caption: string };
-
 export type Project = {
   slug: string;
-  index: string;
   name: string;
   kicker: string;
   headline: string;
@@ -44,20 +32,14 @@ export type Project = {
   metrics: Metric[];
   stack: string[];
   media: MediaItem[];
-  cover: Cover;
-  /** Illustrated cover for the project index, under public/covers. */
-  art?: string;
   repo?: string;
   demo?: string;
   diagram?: string;
-  demoLabel?: string;
 };
 
 export const projects: Project[] = [
   {
     slug: "webapp-operator",
-    art: "covers/webapp-operator.webp",
-    index: "01",
     name: "webapp-operator",
     kicker: "Kubernetes operator",
     headline: "One resource in. A whole workload out, and kept that way.",
@@ -67,9 +49,9 @@ export const projects: Project[] = [
       "The interesting part is the parts that refuse. An admission webhook rejects `:latest` and untagged images, because an operator that forbids mutable tags for its operands should hold itself to the same rule. Status conditions report what is actually true, including `Available=False` when the image does not exist. Two API versions are served through a conversion webhook that completes inconsistent stored data instead of rejecting it.",
     ],
     metrics: [
-      { value: "p95 50ms", label: "reconcile at 250 objects" },
-      { value: "81 / 100%", label: "controller / webhook coverage" },
-      { value: "41 MB", label: "RSS under full load" },
+      { value: "50 ms", label: "to reconcile with 250 objects, p95" },
+      { value: "81%", label: "test coverage on the controller, 100% on the webhooks" },
+      { value: "41 MB", label: "of memory under full load" },
     ],
     stack: [
       "Go",
@@ -99,13 +81,10 @@ export const projects: Project[] = [
         caption: "metrics that ship with the operator",
       },
     ],
-    cover: { kind: "image", src: "operator-grafana.png" },
     repo: "https://github.com/Mampiz/webapp-operator",
   },
   {
     slug: "idp-backstage",
-    art: "covers/idp-backstage.webp",
-    index: "02",
     name: "idp-backstage",
     kicker: "Internal developer platform",
     headline:
@@ -116,8 +95,8 @@ export const projects: Project[] = [
       "Underneath, the scaffolder writes a `WebApp` custom resource and hands it to my own operator, so the two projects are one system: the portal is the front door, the controller does the reconciling. The part of the README I care about most is the one on what happens when it half-fails, when a repository is created but the cluster apply is rejected. That is where the engineering actually is.",
     ],
     metrics: [
-      { value: "~75 s", label: "cold bootstrap to ready cluster" },
-      { value: "3", label: "CI suites, e2e included" },
+      { value: "75 s", label: "from nothing to a ready cluster, roughly" },
+      { value: "3", label: "CI suites, end to end included" },
     ],
     stack: [
       "Backstage",
@@ -132,7 +111,6 @@ export const projects: Project[] = [
     media: [
       {
         src: "idp-demo.gif",
-        poster: "idp-template-form.png",
         alt: "Screen recording: filling the Backstage template form creates a repository and a running Kubernetes workload",
         caption: "form to running service, uncut",
       },
@@ -152,13 +130,10 @@ export const projects: Project[] = [
         caption: "docs shipped with the template",
       },
     ],
-    cover: { kind: "image", src: "idp-webapp-tab.png" },
     repo: "https://github.com/Mampiz/idp-backstage",
   },
   {
     slug: "provenance-gate",
-    art: "covers/provenance-gate.webp",
-    index: "03",
     name: "provenance-gate",
     kicker: "Admission control · Supply chain",
     headline:
@@ -169,8 +144,8 @@ export const projects: Project[] = [
       "The project began from a claim that turned out to be false, and correcting it is more interesting than the claim was. I argued that Kyverno could not express a per-resource provenance check, then tested it against Kyverno 1.19 before writing a line of the webhook. It can, in nine lines of CEL. So the boundary moved: Kyverno stays the enforcement engine and nothing here reimplements it, but it can only *read* a trust root, not create one, keep it in step, or control who writes it. That registry is what this builds, with RBAC bound to the platform's ServiceAccount and to nobody else. The design record saying the earlier one was wrong is kept next to it, unedited.",
     ],
     metrics: [
-      { value: "0.6 ms", label: "admission p50, cache warm" },
-      { value: "SLSA L3", label: "the builder signs, not the repo" },
+      { value: "0.6 ms", label: "to decide with a warm cache, p50" },
+      { value: "SLSA L3", label: "because the builder signs, not the repository" },
       { value: "10", label: "design records, one retracting another" },
     ],
     stack: [
@@ -197,17 +172,10 @@ export const projects: Project[] = [
         caption: "the whole path, operator included",
       },
     ],
-    cover: {
-      kind: "figure",
-      figure: "0.6 ms",
-      caption: "admission p50, cache warm",
-    },
     repo: "https://github.com/Mampiz/provenance-gate",
   },
   {
     slug: "llm-gateway",
-    art: "covers/llm-gateway.webp",
-    index: "04",
     name: "llm-gateway",
     kicker: "Concurrent Go proxy",
     headline: "One OpenAI-shaped endpoint, every provider behind it.",
@@ -255,20 +223,17 @@ export const projects: Project[] = [
         caption: "one script: build, test, verify, print a key",
       },
     ],
-    cover: { kind: "image", src: "gateway-streaming.gif" },
     repo: "https://github.com/Mampiz/llm-gateway",
     diagram: "diagrams/llm-gateway-architecture.html",
   },
   {
     slug: "birdvision",
-    art: "covers/birdvision.webp",
-    index: "05",
     name: "BirdVision",
     kicker: "Computer vision platform · Final degree project",
     headline: "Point a camera at a drinking trough. Get species, place and time.",
     year: "2025–2026",
     body: [
-      "My final degree project at EPSEVG · UPC, built with the environmental association Alytes for outreach and education. It is a whole platform rather than a model: dataset preparation, two-stage YOLO12 training, a GPU-aware FastAPI inference service, asynchronous video jobs, and an RTMP→HLS pipeline that draws boxes on a live stream.",
+      "My final degree project at EPSEVG · UPC, built with the environmental association Alytes for outreach and education. It is a whole platform rather than a model: dataset preparation, two-stage YOLO12 training, a GPU-aware FastAPI inference service, asynchronous video jobs, and an RTMP to HLS pipeline that draws boxes on a live stream.",
       "Four modes share one backend: image upload, async video analysis, the browser webcam, and published RTMP cameras. Video jobs are content-addressed (`SHA-256(file : conf : stride)`), so re-uploading the same clip returns instantly, even for a different user, and any job still queued survives a backend restart. Every stage is bounded: worker pools, semaphores, a sliding-window rate limiter and hard timeouts on both inference and FFmpeg.",
     ],
     metrics: [
@@ -292,7 +257,6 @@ export const projects: Project[] = [
     media: [
       {
         src: "bird-livecams-demo.gif",
-        poster: "bird-livecams-focus.jpg",
         alt: "A live camera stream of a drinking trough with detection boxes and species names drawn over the playing video",
         caption: "a live camera, boxes drawn on the stream",
       },
@@ -312,18 +276,9 @@ export const projects: Project[] = [
         caption: "analysed videos published to a shared feed",
       },
     ],
-    cover: { kind: "image", src: "bird-livecams-focus.jpg" },
     repo: "https://github.com/Mampiz/birdvision",
     demo: "https://automatic-bird-identification-syste.vercel.app",
-    demoLabel: "Live demo",
   },
-];
-
-/** The figure strip under the headline. Every value comes from a project's own benchmark. */
-export const heroStats = [
-  { value: "50 ms", label: "to reconcile 250 objects, p95" },
-  { value: "0.6 ms", label: "to check where an image was built" },
-  { value: "0.910", label: "mAP across 101 bird species" },
 ];
 
 /**
@@ -331,7 +286,6 @@ export const heroStats = [
  * listed: an open pull request is a request, not a contribution.
  */
 export const upstream = {
-  blurb: "Five merged. The maintainers did not have to say yes.",
   items: [
     {
       project: "kubebuilder",
@@ -401,18 +355,6 @@ export const experience = [
     dates: "2021 - 2026",
     text: "Finished with BirdVision, a bird detection platform built with a local environmental association. Before that, a team of eight on Neby.",
   },
-];
-
-/** The tools grid: logo, name and what it is for. Logos are Simple Icons (CC0). */
-export const tools = [
-  { name: "Go", note: "What I write", icon: "go", color: "#00ADD8" },
-  { name: "Kubernetes", note: "What it runs on", icon: "kubernetes", color: "#326CE5" },
-  { name: "Docker", note: "How it ships", icon: "docker", color: "#2496ED" },
-  { name: "Helm", note: "How it installs", icon: "helm", color: "#0F1689" },
-  { name: "Prometheus", note: "How I know it works", icon: "prometheus", color: "#E6522C" },
-  { name: "Grafana", note: "How I show it", icon: "grafana", color: "#F46800" },
-  { name: "GitHub Actions", note: "Every push, every repo", icon: "githubactions", color: "#2088FF" },
-  { name: "Terraform", note: "Learning it now", icon: "terraform", color: "#844FBA" },
 ];
 
 /**
@@ -513,21 +455,3 @@ export const teamwork = {
     { label: "devops", url: "https://github.com/Neby-Services/devops" },
   ],
 };
-
-export const archive = [
-  {
-    name: "idp-demo-service",
-    note: "A Go service scaffolded end to end by the portal, proof that the pipeline produces something real.",
-    lang: "Go",
-    year: "2026",
-    url: "https://github.com/Mampiz/idp-demo-service",
-  },
-];
-
-export const nav = [
-  { href: "#top", label: "Home", icon: "home" },
-  { href: "#work", label: "Work", icon: "work" },
-  { href: "#experience", label: "Experience", icon: "briefcase" },
-  { href: "#tools", label: "Tools", icon: "wrench" },
-  { href: "#contact", label: "Contact", icon: "mail" },
-];

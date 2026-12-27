@@ -1,0 +1,56 @@
+<form class="demo" data-demo="platform" novalidate>
+  <div class="demo-part grid gap-4">
+    <label class="field">
+      Service name
+      <input name="name" value="shop-api" autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="p-name" />
+      <span id="p-name" class="text-sm text-[var(--c-bad)]" data-problem="name"></span>
+    </label>
+    <label class="field">
+      Container image
+      <input name="image" value="nginx:1.27-alpine" autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="p-image" />
+      <span id="p-image" class="text-sm text-[var(--c-bad)]" data-problem="image"></span>
+    </label>
+    <label class="check"><input type="checkbox" name="broken" checked /> Make the cluster refuse this request</label>
+    <button class="btn btn-primary justify-self-start">Create service</button>
+  </div>
+  <div class="demo-part" aria-live="polite">
+    <p class="demo-title" data-status>No request sent yet</p>
+    <ol class="mt-2 grid min-h-[6.5rem] list-decimal content-start gap-1 pl-5 text-dim" data-lines></ol>
+  </div>
+  <div class="demo-part">
+    <p class="demo-title">Repositories</p>
+    <ul class="mt-2 grid min-h-[1.6rem] gap-1" data-repos><li class="text-mute">None yet</li></ul>
+  </div>
+</form>
+
+<script>
+  import { scaffold, type World } from "../../lib/demos/scaffold";
+
+  const form = document.querySelector<HTMLFormElement>('[data-demo="platform"]');
+  if (form) {
+    const world: World = { repos: new Map(), apps: new Map() };
+    const el = (s: string) => form.querySelector<HTMLElement>(s)!;
+    const input = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+    const items = (list: HTMLElement, lines: string[]) =>
+      list.replaceChildren(...lines.map((l) => Object.assign(document.createElement("li"), { textContent: l })));
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const out = scaffold({ name: input("name").value, image: input("image").value }, world, !input("broken").checked);
+      for (const key of ["name", "image"] as const) {
+        el(`[data-problem="${key}"]`).textContent = out.problems[key] ?? "";
+        input(key).setAttribute("aria-invalid", String(Boolean(out.problems[key])));
+      }
+      el("[data-status]").textContent = {
+        201: "201 Created. The service is running.",
+        207: "207 Multi-Status. Half done, and safe to send again.",
+        400: "400 Bad Request. Nothing was created.",
+      }[out.status];
+      items(el("[data-lines]"), out.lines);
+      if (world.repos.size)
+        items(el("[data-repos]"), [...world.repos].slice(-4).map(([n, s]) => `${n}: ${s === "managed" ? "running in the cluster" : "waiting for the cluster"}`));
+      // The next thing worth trying is the retry, so clear the way for it.
+      if (out.status === 207) input("broken").checked = false;
+    });
+  }
+</script>

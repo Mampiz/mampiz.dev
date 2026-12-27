@@ -1,58 +1,217 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Header from "../components/Header.astro";
-import ProfileCard from "../components/ProfileCard.astro";
-import Hero from "../components/Hero.astro";
-import SectionHead from "../components/SectionHead.astro";
-import WorkIndex from "../components/WorkIndex.astro";
-import ProjectSection from "../components/ProjectSection.astro";
-import Experience from "../components/Experience.astro";
-import Upstream from "../components/Upstream.astro";
-import TeamWork from "../components/TeamWork.astro";
-import Stack from "../components/Stack.astro";
-import About from "../components/About.astro";
-import Archive from "../components/Archive.astro";
-import PlayBanner from "../components/PlayBanner.astro";
-import Contact from "../components/Contact.astro";
 import Footer from "../components/Footer.astro";
-import { projects } from "../data/site";
+import City from "../components/City.astro";
+import Project from "../components/Project.astro";
+import Operator from "../components/demos/Operator.astro";
+import Platform from "../components/demos/Platform.astro";
+import Provenance from "../components/demos/Provenance.astro";
+import Gateway from "../components/demos/Gateway.astro";
+import Birds from "../components/demos/Birds.astro";
+import { person, projects, experience, upstream, teamwork } from "../data/site";
+import { asset } from "../lib/url";
+import { richText } from "../lib/text";
+
+const demo = {
+  "webapp-operator": Operator,
+  "idp-backstage": Platform,
+  "provenance-gate": Provenance,
+  "llm-gateway": Gateway,
+  birdvision: Birds,
+} as Record<string, typeof Operator>;
 ---
 
 <Layout>
-  <Header />
-
-  <!-- Proportions taken from the reference: a 344px card, 100px of air, a 696px column. -->
-  <div
-    class="mx-auto w-full max-w-[calc(1140px+3rem)] px-6 pt-24 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-14 lg:pt-[160px] xl:grid-cols-[344px_minmax(0,1fr)] xl:gap-[100px]"
-  >
-    <ProfileCard />
-
-    <main class="mt-14 min-w-0 lg:mt-0">
-      <Hero />
-
-      <section id="work" class="section scroll-mt-10">
-        <SectionHead title="Recent" ghost="projects" />
-        <WorkIndex />
-      </section>
-
-      <Experience />
-      <Stack />
-      <Upstream />
-
-      <section class="section" aria-label="Case studies">
-        <SectionHead title="How they" ghost="work" />
-        <div class="mt-5">
-          {projects.map((project) => <ProjectSection project={project} />)}
-        </div>
-      </section>
-
-      <TeamWork />
-      <About />
-      <Archive />
-      <PlayBanner />
-      <Contact />
-    </main>
+  <div class="hero" id="top">
+    <City />
+    <Header />
+    <div class="shell hero-copy">
+      <h1>I'm Josep. I build software that repairs itself.</h1>
+      <p class="mt-5 max-w-[30rem] text-[1.125rem] text-dim">
+        I'm a software engineer in Barcelona. At NXP I write C and C++ for cars. In my own
+        projects I write Go for Kubernetes: operators, platforms and gateways.
+      </p>
+      <div class="mt-7 flex flex-wrap gap-3">
+        <a class="btn btn-primary" href={`mailto:${person.email}`}>Email me</a>
+        <a class="btn" href={asset("cv")}>Read my CV</a>
+        <a class="btn" href={person.github}>GitHub</a>
+        <a class="btn" href={person.linkedin}>LinkedIn</a>
+      </div>
+    </div>
+    <div class="shell hero-foot">
+      <div class="knock">
+        <button type="button" class="btn btn-small" data-city-knock>Knock down three blocks</button>
+        <p data-city-status aria-live="polite">Click any white block to knock it down.</p>
+      </div>
+    </div>
   </div>
 
+  <main>
+    <nav class="shell pt-10 min-[1240px]:hidden" aria-label="Projects">
+      <ul class="grid gap-x-6 sm:grid-cols-2">
+        {projects.map((p) => (
+          <li class="border-t py-3"><a class="link font-semibold" href={`#${p.slug}`}>{p.name}</a> <span class="block text-dim">{p.kicker.split(" · ")[0]}</span></li>
+        ))}
+      </ul>
+    </nav>
+
+    <section class="shell section grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]" aria-labelledby="upstream">
+      <div>
+        <h2 id="upstream" class="title">Code other projects accepted</h2>
+        <p class="mt-5 max-w-[32rem] text-dim">
+          Five of my pull requests are merged into tools that platform teams use every day.
+          Pick one to read the change and its review.
+        </p>
+      </div>
+      <ul>
+        {upstream.items.map((pr) => (
+          <li class="border-t py-4 last:border-b">
+            <a class="group block" href={pr.url}>
+              <span class="flex flex-wrap justify-between gap-x-4"><b class="font-semibold">{pr.org}/{pr.project} #{pr.number}</b><span class="text-mute">{pr.date}</span></span>
+              <span class="mt-0.5 block text-dim group-hover:underline group-hover:decoration-accent group-hover:decoration-2 group-hover:underline-offset-4">{pr.title}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="work" aria-labelledby="work-title">
+      <div class="shell pb-14">
+        <h2 id="work-title" class="title">Five projects you can break from here</h2>
+        <p class="mt-5 max-w-[40rem] text-dim">
+          Next to each one there is a small working model of the part I found most interesting.
+          Press things. The full code is on GitHub.
+        </p>
+      </div>
+      {projects.map((p) => {
+        const Demo = demo[p.slug];
+        return <Project project={p}><Demo /></Project>;
+      })}
+    </section>
+
+    <section id="experience" class="border-t">
+      <div class="shell section">
+        <h2 class="title">Experience</h2>
+        <ol class="mt-10">
+          {experience.map((job) => (
+            <li class="grid gap-x-16 gap-y-2 border-t py-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+              <div>
+                <h3 class="text-[1.375rem]">{job.company}</h3>
+                <p class="mt-1.5 text-dim">{job.role}</p>
+                <p class="text-mute">{job.dates.replace(" - ", " to ").replace("Present", "now")}</p>
+              </div>
+              <p class="text-dim">{job.text}</p>
+            </li>
+          ))}
+          <li class="grid gap-x-16 gap-y-2 border-t py-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+            <div>
+              <h3 class="text-[1.375rem]">{teamwork.name}</h3>
+              <p class="mt-1.5 text-dim">Team project at university</p>
+              <p class="text-mute">{teamwork.year}</p>
+            </div>
+            <div class="text-dim">
+              <p set:html={richText(teamwork.body[0])} />
+              <p class="mt-3">I merged 16 pull requests across the C++ API and the TypeScript frontend. <a class="link" href={teamwork.links[0].url}>See the backend</a></p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="contact" class="border-t">
+      <div class="shell section grid items-center gap-x-16 gap-y-10 md:grid-cols-[14rem_1fr] lg:grid-cols-[18rem_1fr]">
+        <img src={asset("media/avatar.jpg")} alt="Josep Mampel at night in front of a lit skyline" width="288" height="288" loading="lazy" class="aspect-square w-56 rounded-[10px] object-cover lg:w-72" />
+        <div>
+          <h2 class="title">Hiring, or stuck on something like this?</h2>
+          <p class="mt-5 max-w-[36rem] text-dim">
+            I like taking things apart to see why they broke, and I would like to do more of it
+            in cloud and platform teams. I work in English, Spanish and Catalan.
+            It is <time data-clock>daytime</time> in Barcelona.
+          </p>
+          <p class="mt-7 text-[clamp(1.125rem,2.4vw,1.5rem)] font-semibold [overflow-wrap:anywhere]"><a class="link" href={`mailto:${person.email}`}>{person.email}</a></p>
+          <ul class="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-medium">
+            <li><a class="link" href={person.linkedin}>LinkedIn</a></li>
+            <li><a class="link" href={person.github}>GitHub</a></li>
+            <li><a class="link" href={asset("cv")}>CV</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
   <Footer />
 </Layout>
+
+<style>
+  .hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: min(100svh, 62rem);
+    border-bottom: 1.5px solid var(--c-text);
+    overflow: hidden;
+  }
+  .hero-copy {
+    position: relative;
+    padding-top: clamp(1.5rem, 6vh, 4.5rem);
+    pointer-events: none;
+  }
+  .hero-copy > * {
+    pointer-events: auto;
+  }
+  .hero h1 {
+    max-width: 11.5em;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+  .hero-foot {
+    position: relative;
+    margin-top: auto;
+    padding-block: 1.5rem;
+    pointer-events: none;
+  }
+  .knock {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.6rem 1rem 0.6rem 0.6rem;
+    border: 1.5px solid var(--c-text);
+    border-radius: 10px;
+    background: var(--c-bg);
+    font-size: 0.9688rem;
+    font-variant-numeric: tabular-nums;
+    pointer-events: auto;
+  }
+  @media (max-width: 899px) {
+    .hero {
+      min-height: 0;
+    }
+    .hero :global(.city) {
+      position: relative;
+      inset: auto;
+      order: 3;
+      height: 23rem;
+      margin-top: 0.5rem;
+    }
+    .hero-foot {
+      order: 4;
+      margin-top: 0;
+      padding-top: 0;
+    }
+    .knock {
+      width: 100%;
+    }
+  }
+</style>
+
+<script>
+  const clock = document.querySelector("[data-clock]");
+  if (clock) {
+    const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" });
+    const show = () => (clock.textContent = time.format(new Date()));
+    show();
+    setInterval(show, 20000);
+  }
+</script>

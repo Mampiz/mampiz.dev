@@ -1,0 +1,111 @@
+---
+import { asset } from "../../lib/url";
+---
+
+<div class="demo" data-demo="birds">
+  <div class="demo-part grid gap-5 sm:grid-cols-[11rem_1fr]">
+    <figure>
+      <img src={asset("media/bird-trough.webp")} width="304" height="304" loading="lazy" class="w-full max-sm:max-w-[15rem] rounded-[5px]" alt="A drinking trough seen from a camera, with a robin and a great tit boxed and named by the model" />
+      <figcaption class="mt-2 text-sm text-mute">A real result: a robin at 95.0% and a great tit at 84.2%.</figcaption>
+    </figure>
+    <div class="grid content-start gap-4">
+      <label class="field">
+        Clip
+        <select data-clip>
+          <option value="trough">trough-morning.mp4 (sample)</option>
+          <option value="branch">branch-evening.mp4 (sample)</option>
+          <option value="own" hidden disabled>Your file</option>
+        </select>
+      </label>
+      <label class="field"><span>Minimum confidence: <output data-conf-out>25%</output></span>
+        <input type="range" min="0.05" max="0.95" step="0.05" value="0.25" data-conf /></label>
+      <label class="field">
+        Analyse
+        <select data-stride><option value="1">every frame</option><option value="2" selected>every 2nd frame</option><option value="5">every 5th frame</option></select>
+      </label>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn btn-primary" data-run>Analyse clip</button>
+        <label class="btn cursor-pointer focus-within:outline-3 focus-within:outline-accent">Use my own file<input type="file" class="sr-only" data-file /></label>
+      </div>
+    </div>
+  </div>
+  <div class="demo-part">
+    <p class="demo-title" data-status aria-live="polite">Nothing analysed yet</p>
+    <div class="mt-3 h-2 overflow-hidden rounded-[2px] bg-surface-2" aria-hidden="true"><div class="h-full w-0 bg-accent" data-bar></div></div>
+    <p class="demo-title mb-2 mt-4">Finished jobs, newest first</p>
+    <ol class="demo-log" data-log><li>None yet</li></ol>
+  </div>
+</div>
+
+<script>
+  import { fileDigest, jobKey } from "../../lib/demos/jobs";
+
+  const root = document.querySelector<HTMLElement>('[data-demo="birds"]');
+  if (root) {
+    const el = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const clip = el<HTMLSelectElement>("[data-clip]");
+    const conf = el<HTMLInputElement>("[data-conf]");
+    const stride = el<HTMLSelectElement>("[data-stride]");
+    const file = el<HTMLInputElement>("[data-file]");
+    const run = el<HTMLButtonElement>("[data-run]");
+    const status = el("[data-status]");
+    const bar = el("[data-bar]");
+    const log = el("[data-log]");
+    const LIMIT = 200 * 1024 * 1024;
+    const done = new Map<string, { label: string; hits: number }>();
+    const digests = new Map<string, Promise<string>>();
+    for (const name of ["trough", "branch"]) digests.set(name, fileDigest(new TextEncoder().encode(`${name} sample clip`)));
+
+    const list = () =>
+      log.replaceChildren(
+        ...[...done].reverse().slice(0, 5).map(([key, job]) =>
+          Object.assign(document.createElement("li"), { textContent: `${key.slice(0, 12)} ${job.label}${job.hits ? `, reused ${job.hits}x` : ""}` }),
+        ),
+      );
+
+    conf.addEventListener("input", () => (el("[data-conf-out]").textContent = `${Math.round(Number(conf.value) * 100)}%`));
+
+    file.addEventListener("change", () => {
+      const picked = file.files?.[0];
+      if (!picked) return;
+      if (picked.size > LIMIT) {
+        status.textContent = "That file is over 200 MB. Pick a smaller one, any type works.";
+        return;
+      }
+      const own = clip.querySelector<HTMLOptionElement>('[value="own"]')!;
+      own.hidden = own.disabled = false;
+      own.textContent = picked.name;
+      clip.value = "own";
+      digests.set("own", picked.arrayBuffer().then(fileDigest));
+      status.textContent = "File ready. It stays in this browser.";
+    });
+
+    run.addEventListener("click", async () => {
+      if (run.dataset.busy) return;
+      run.dataset.busy = "1";
+      try {
+        const label = `${clip.selectedOptions[0].textContent!.replace(" (sample)", "")} at ${Math.round(Number(conf.value) * 100)}%, ${stride.selectedOptions[0].textContent}`;
+        const key = await jobKey(await digests.get(clip.value)!, Number(conf.value), Number(stride.value));
+        const known = done.get(key);
+        if (known) {
+          known.hits += 1;
+          bar.style.width = "100%";
+          status.textContent = `Same fingerprint as before (${key.slice(0, 12)}), so the old result comes straight back`;
+        } else {
+          status.textContent = `New fingerprint (${key.slice(0, 12)}), so this one goes to a worker`;
+          for (let i = 0; i <= 20; i++) {
+            bar.style.width = `${i * 5}%`;
+            await new Promise((next) => setTimeout(next, 80));
+          }
+          done.set(key, { label, hits: 0 });
+          status.textContent = "Finished. Run it again without changing anything";
+        }
+        list();
+      } catch {
+        status.textContent = "This browser could not read that file. Pick another one or use a sample.";
+      } finally {
+        delete run.dataset.busy;
+      }
+    });
+  }
+</script>

@@ -1,0 +1,107 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Header from "../components/Header.astro";
+import { person, projects, experience, upstream } from "../data/site";
+import { nxp, tttech, skills, lines } from "../data/cv";
+import { asset } from "../lib/url";
+
+const jobs = [
+  { ...experience[0], points: nxp },
+  { ...experience[1], points: tttech },
+];
+const when = (d: string) => d.replace(" - ", " to ").replace("Present", "now");
+const command = `curl -L ${new URL(asset("cv.txt"), Astro.site).href}`;
+const bare = (url: string) => url.replace("https://", "");
+---
+
+<Layout title={`CV | ${person.short}`} description={`CV of ${person.name}, software engineer in Barcelona.`}>
+  <div class="print:hidden"><Header /></div>
+  <main class="cv">
+    <div class="tools">
+      <button type="button" class="btn btn-primary" data-print>Print or save as PDF</button>
+      <p class="text-dim">In a terminal: <code class="font-mono text-[0.875rem] [overflow-wrap:anywhere]">{command}</code></p>
+    </div>
+    <header>
+      <h1>{person.name}</h1>
+      <p class="mt-1">Software engineer, Barcelona. Open to remote.</p>
+      <ul class="contact">
+        <li><a class="link" href={`mailto:${person.email}`}>{person.email}</a></li>
+        <li><a class="link" href={person.github}>{bare(person.github)}</a></li>
+        <li><a class="link" href={person.linkedin}>{bare(person.linkedin)}</a></li>
+      </ul>
+    </header>
+    <section>
+      <h2>Experience</h2>
+      {jobs.map((j) => (
+        <article>
+          <div class="row"><h3>{j.company}, {j.role}</h3><p>{when(j.dates)}</p></div>
+          <ul class="points">{j.points.map((p) => <li>{p}</li>)}</ul>
+        </article>
+      ))}
+    </section>
+    <section>
+      <h2>Projects</h2>
+      {projects.map((p) => (
+        <article><p><a class="link font-semibold" href={p.repo}>{p.name}</a>. {lines[p.slug]}</p></article>
+      ))}
+    </section>
+    <section>
+      <h2>Merged open source work</h2>
+      <ul class="points">
+        {upstream.items.map((pr) => <li><a class="link" href={pr.url}>{pr.org}/{pr.project} #{pr.number}</a>: {pr.title}</li>)}
+      </ul>
+    </section>
+    <section>
+      <h2>Education</h2>
+      <div class="row"><h3>Computer Engineering degree, EPSEVG, UPC</h3><p>{when(experience[2].dates)}</p></div>
+    </section>
+    <section>
+      <h2>Skills</h2>
+      <dl>{skills.map((s) => <div><dt>{s.title}</dt><dd>{s.items.join(", ")}</dd></div>)}</dl>
+    </section>
+  </main>
+</Layout>
+
+<style>
+  .cv {
+    max-width: 54rem;
+    margin: 1.5rem auto 5rem;
+    padding-inline: clamp(1.25rem, 4vw, 3rem);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-bottom: 2.5rem; }
+  h1 { font-size: clamp(2rem, 5vw, 2.75rem); }
+  h2 { font-size: 1.375rem; margin-bottom: 0.75rem; padding-bottom: 0.4rem; border-bottom: 1.5px solid var(--c-text); }
+  h3 { font-size: 1.0625rem; letter-spacing: -0.01em; font-stretch: 100%; line-height: 1.35; }
+  section { margin-top: 2.25rem; }
+  article + article { margin-top: 1rem; }
+  .contact { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 0.75rem; }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+  .row p { color: var(--c-dim); }
+  .points { margin-top: 0.35rem; padding-left: 1.1rem; list-style: disc; }
+  .points li + li { margin-top: 0.25rem; }
+  dl > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; }
+  dl > div + div { margin-top: 0.3rem; }
+  dt { font-weight: 600; }
+  @media print {
+    @page { size: A4; margin: 12mm 14mm; }
+    :global(html) { color-scheme: light; }
+    :global(body) { background: #fff !important; color: #000 !important; }
+    .tools { display: none; }
+    .cv { max-width: none; margin: 0; padding: 0; font-size: 9.6pt; line-height: 1.36; color: #000; }
+    /* Tight tracking makes PDF readers join words, so print without it. */
+    h1, h2, h3 { letter-spacing: 0; }
+    h1 { font-size: 21pt; }
+    h2 { font-size: 12pt; margin-bottom: 5pt; padding-bottom: 2pt; border-color: #000; }
+    h3 { font-size: 10pt; }
+    section { margin-top: 11pt; }
+    article + article { margin-top: 6pt; }
+    .row p { color: #333; }
+    article { break-inside: avoid; }
+  }
+</style>
+
+<script>
+  document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
+</script>

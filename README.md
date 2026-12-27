@@ -1,12 +1,14 @@
 # mampiz.dev
 
-My portfolio: a single static page that opens straight onto the work — real
-recordings and screenshots from the projects, not stock illustrations — followed
-by a case study for each one.
+My portfolio. The front page is a line drawing of Barcelona's Eixample that
+rebuilds any block you knock down, and each project comes with a small working
+model you can break: the operator repairs drift, the gateway opens its circuit,
+the admission check refuses a genuine signature from the wrong workflow.
 
-Built with [Astro](https://astro.build) and Tailwind CSS v4, no client framework.
-The whole page ships as one HTML file with a few kilobytes of inline JavaScript
-for the scroll reveals, the gallery and the theme toggle.
+![The front page](public/og.png)
+
+Built with [Astro](https://astro.build) and Tailwind CSS v4, with no client
+framework. The drawing is computed at build time and arrives as SVG in the page.
 
 ## Running it
 
@@ -15,55 +17,46 @@ npm install
 npm run dev      # http://localhost:4321/mampiz.dev
 npm run build    # static output in dist/
 npm run preview  # serve dist/ exactly as it will be deployed
+npm test         # checks the logic behind the working models
 ```
 
 Node 22 or newer.
 
-## Editing the content
-
-Everything a visitor reads lives in [`src/data/site.ts`](src/data/site.ts):
-personal details, the project case studies with their metrics and stack, the
-team-work entry, the toolbox and the archive list. Adding a project is one object in the `projects`
-array — the page renders the section, the metric strip and the entry in the hero
-rail from it.
-
-Screenshots and recordings go in `public/media/` and are referenced by filename
-from a project's `media` array. Large recordings can carry a `poster` so the GIF
-only downloads when a visitor asks to play it. Each project also declares a
-`cover` for the landing panels: either one of its screenshots or, for variety in
-a row of five, its headline figure.
-
-## Layout
+## Where things are
 
 ```
 src/
-  data/site.ts          all copy and project data
-  layouts/Layout.astro  document head, theme bootstrap, page scripts
-  components/           header, hero, project panels, case study, gallery
-  styles/global.css     design tokens, light/dark themes, component classes
-scripts/
-  make-thumbs.mjs       WebP previews for the landing panels and gallery strips
-  make-og.mjs           regenerates the social preview card (public/og.png)
-  shots.mjs, hero.mjs   headless screenshots, used while designing the page
-  weigh.mjs             reports what the first screen actually downloads
+  data/site.ts      copy, projects, merged pull requests, work history
+  data/demos.ts     the introduction and scope note of each working model
+  data/cv.ts        the extra lines the CV needs
+  lib/city.ts       the geometry of the drawing
+  lib/demos/        the logic of each model, ported from the real project
+  components/       header, footer, drawing, project section, models
+  pages/            home, cv, cv.txt, the snake game, 404
+tests/              tests for lib/demos
 ```
 
-After adding or replacing anything in `public/media/`, run `npm run thumbs`.
-Nothing on the first screen loads a full-size recording: the panels and the
-gallery strips use those previews, and a multi-megabyte GIF is only fetched when
-a visitor presses play. For an animation the preview is not a fixed frame but
-the busiest one, because a terminal recording spends most of its frames paused
-on an empty prompt.
+A project is one object in the `projects` array, one entry in `demos.ts`, one
+component in `components/demos/` and one block in `SITES` inside `city.ts`.
+Recordings go in `public/media/` and only load when a visitor opens the details
+of a project.
+
+The CV has two forms, both generated from the same data: a page that prints to
+PDF, and plain text for a terminal.
+
+```bash
+curl -L https://mampiz.github.io/mampiz.dev/cv.txt
+```
 
 ## Deployment
 
 Pushing to `main` builds and publishes to GitHub Pages via
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Enable it once
-under **Settings → Pages → Source → GitHub Actions**.
+under **Settings, Pages, Source, GitHub Actions**.
 
 The base path is injected at build time, so moving to a custom domain means
-setting `PUBLIC_SITE` and `PUBLIC_BASE` (to `/`) and adding a `CNAME` file —
-nothing in the source changes.
+setting `PUBLIC_SITE` and `PUBLIC_BASE` (to `/`) and adding a `CNAME` file.
+Nothing in the source changes.
 
 ## Licence
 

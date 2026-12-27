@@ -1,0 +1,137 @@
+---
+const providers = [
+  { id: "openai", name: "OpenAI", model: "gpt-4o-mini" },
+  { id: "anthropic", name: "Anthropic", model: "claude-sonnet-5" },
+];
+---
+
+<div class="demo" data-demo="gateway">
+  <div class="demo-part flex flex-wrap items-center justify-between gap-3">
+    <p><span class="demo-title">Your app asks for gpt-4o-mini</span></p>
+    <button type="button" class="btn btn-primary" data-send>Send a request</button>
+  </div>
+  <div class="grid sm:grid-cols-2 border-t">
+    {providers.map((p) => (
+      <div class="provider" data-provider={p.id}>
+        <p class="demo-title">{p.name}</p>
+        <p class="text-sm text-mute">{p.model}</p>
+        <p class="lamps" aria-hidden="true">{[0, 1, 2, 3, 4].map(() => <i />)}</p>
+        <p data-state class="min-h-[3em]"></p>
+        <button type="button" class="btn btn-small mt-3" data-toggle>Take {p.name} down</button>
+      </div>
+    ))}
+  </div>
+  <div class="demo-part">
+    <p class="demo-title">Answer</p>
+    <p class="mt-1 min-h-[3rem]" data-answer aria-live="polite">Nothing sent yet.</p>
+    <p class="demo-title mb-2 mt-4">Gateway log, newest first</p>
+    <ol class="demo-log" data-log></ol>
+  </div>
+</div>
+
+<style is:global>
+  .provider { padding: clamp(1rem, 2.2vw, 1.5rem); }
+  .provider + .provider { border-top: 1px solid var(--c-line); }
+  @media (min-width: 640px) {
+    .provider + .provider { border-top: 0; border-left: 1px solid var(--c-line); }
+  }
+  .provider.is-open { background: var(--c-accent-soft); }
+  .provider.is-serving { background: var(--c-ok-soft); }
+  .provider.is-open .text-mute, .provider.is-serving .text-mute { color: var(--c-dim); }
+  .lamps { display: flex; gap: 5px; margin-block: 0.8rem 0.5rem; }
+  .lamps i { width: 1.6rem; height: 0.55rem; border: 1.5px solid var(--c-text); border-radius: 2px; }
+  .lamps i.on { background: var(--c-accent); }
+</style>
+
+<script>
+  import { Breaker, route, type Provider } from "../../lib/demos/breaker";
+
+  const root = document.querySelector<HTMLElement>('[data-demo="gateway"]');
+  if (root) {
+    const COOLDOWN = 8000;
+    const now = () => performance.now();
+    const chain: (Provider & { label: string })[] = [
+      { name: "openai", label: "OpenAI", model: "gpt-4o-mini", up: true, breaker: new Breaker(5, COOLDOWN, now) },
+      { name: "anthropic", label: "Anthropic", model: "claude-sonnet-5", up: true, breaker: new Breaker(5, COOLDOWN, now) },
+    ];
+    const label = (name: string) => chain.find((p) => p.name === name)!.label;
+    const send = root.querySelector<HTMLButtonElement>("[data-send]")!;
+    const answer = root.querySelector<HTMLElement>("[data-answer]")!;
+    const log = root.querySelector<HTMLElement>("[data-log]")!;
+    const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+    let count = 0;
+    let clock = 0;
+    let serving = "";
+
+    const write = (line: string) => {
+      log.prepend(Object.assign(document.createElement("li"), { textContent: line }));
+      while (log.children.length > 5) log.lastElementChild!.remove();
+    };
+
+    const draw = () => {
+      let counting = false;
+      for (const p of chain) {
+        const box = root.querySelector<HTMLElement>(`[data-provider="${p.name}"]`)!;
+        const state = p.breaker.current();
+        const left = Math.ceil(p.breaker.remaining() / 1000);
+        counting ||= state === "open";
+        const text = {
+          closed: p.breaker.failureCount ? `${p.breaker.failureCount} of 5 failures in a row` : p.up ? "Healthy" : "Down, and the gateway has not noticed",
+          open: `Circuit open. Skipped for ${left} s`,
+          "half-open": "Half open. The next request is the test",
+        }[state];
+        const out = box.querySelector("[data-state]")!;
+        if (out.textContent !== text) out.textContent = text;
+        box.classList.toggle("is-open", state !== "closed");
+        box.classList.toggle("is-serving", serving === p.name && state === "closed");
+        const lit = state === "closed" ? p.breaker.failureCount : 5;
+        box.querySelectorAll(".lamps i").forEach((lamp, i) => lamp.classList.toggle("on", i < lit));
+        box.querySelector("[data-toggle]")!.textContent = p.up ? `Take ${p.label} down` : `Bring ${p.label} back`;
+      }
+      if (counting && !clock) clock = window.setInterval(draw, 250);
+      if (!counting && clock) { clearInterval(clock); clock = 0; }
+    };
+
+    chain.forEach((p) =>
+      root.querySelector(`[data-provider="${p.name}"] [data-toggle]`)!.addEventListener("click", () => {
+        p.up = !p.up;
+        if (!p.up && serving === p.name) serving = "";
+        write(`${p.name} is ${p.up ? "back up" : "down"}`);
+        draw();
+      }),
+    );
+
+    send.addEventListener("click", async () => {
+      send.setAttribute("aria-disabled", "true");
+      if (send.dataset.busy) return;
+      send.dataset.busy = "1";
+      const id = ++count;
+      serving = "";
+      answer.textContent = "Waiting for a provider.";
+      const served = await route(
+        chain,
+        async (s) => {
+          write(`#${id} ${s.provider} ${s.result === "skipped" ? "skipped, circuit open" : `attempt ${s.attempt} ${s.result === "ok" ? "answered" : "failed, 503"}`}`);
+          draw();
+          await wait(s.result === "failed" ? 220 : 60);
+        },
+        // Full jitter, as in the gateway: anywhere between zero and the ceiling.
+        () => wait(Math.random() * 200),
+      );
+      if (served) {
+        serving = served.name;
+        draw();
+        answer.textContent = "";
+        const words = `Answered by ${label(served.name)}${served === chain[0] ? "." : ", and your app did not have to change anything."}`.split(" ");
+        for (const word of words) {
+          answer.textContent += `${word} `;
+          await wait(45);
+        }
+      } else answer.textContent = "Every provider failed, so the app gets one clear error. Bring one back and try again.";
+      delete send.dataset.busy;
+      send.removeAttribute("aria-disabled");
+      draw();
+    });
+    draw();
+  }
+</script>

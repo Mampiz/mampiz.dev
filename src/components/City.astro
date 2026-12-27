@@ -1,0 +1,231 @@
+---
+import { blocks, blockPaths, parks, plinth, nave, spires, siteTop, SITES, VIEW } from "../lib/city";
+import { projects } from "../data/site";
+
+const names = Object.fromEntries(projects.map((p) => [p.slug, p.name]));
+const front = blocks.filter((b) => b.depth > 0.5);
+const back = blocks.filter((b) => b.depth <= 0.5);
+const labels = Object.keys(SITES).map((slug) => {
+  const [x, y] = siteTop(slug);
+  const name = names[slug];
+  return { slug, name, x, y, w: name.length * 8.7 + 26 };
+});
+---
+
+<div class="city" data-city>
+  <svg
+    viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
+    preserveAspectRatio="xMidYMid slice"
+    role="group"
+    aria-label="Line drawing of Barcelona's Eixample around the Sagrada Família. Five blocks are links to projects."
+  >
+    {[back, null, front].map((set) =>
+      set ? (
+        set.map((b) => {
+          const p = blockPaths(b);
+          return (
+            <g class:list={["block", b.project && "is-project"]} data-block={b.id} style={`--d:${Math.round((b.depth + 12) * 24)}ms`}>
+              <path class="plot" d={blockPaths(b, 0).roof} />
+              <g class="mass">
+                <path class="walls" d={p.walls} />
+                <path class="roof" d={p.roof} />
+                {b.courtyard && <path class="yard" d={p.yard} />}
+                {b.courtyard && <path class="garden" d={p.garden} />}
+              </g>
+            </g>
+          );
+        })
+      ) : (
+        <g class="landmark" aria-hidden="true">
+          {parks.map((park) => (
+            <g>
+              <path class="lawn" d={park.lawn} />
+              {park.trees.map((t) => (
+                <circle class="tree" cx={t.x} cy={t.y - 7} r="7.5" />
+              ))}
+            </g>
+          ))}
+          <path class="plinth" d={plinth} />
+          {spires.slice(0, 5).map((s) => (
+            <g><path class="spire" d={s.body} /><path class="ring" d={s.rings.join("")} /></g>
+          ))}
+          <path class="walls" d={nave.walls} />
+          <path class="roof" d={nave.roof} />
+          {spires.slice(5).map((s) => (
+            <g>
+              <path class="spire" d={s.body} />
+              <path class="ring" d={s.rings.join("")} />
+              {s.cross && <path class="cross" d={`M${s.x} ${s.top + 3}v-24m-8 8h16`} />}
+            </g>
+          ))}
+        </g>
+      ),
+    )}
+    {labels.map((l) => (
+      <a href={`#${l.slug}`} class="site" data-site={l.slug}>
+        <path class="pole" d={`M${l.x} ${l.y}v-46`} />
+        <rect x={l.x - 12} y={l.y - 78} width={l.w} height="32" rx="4" />
+        <text x={l.x + 1} y={l.y - 57}>{l.name}</text>
+      </a>
+    ))}
+  </svg>
+</div>
+
+<style is:global>
+  .city {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .city svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .city path,
+  .city circle {
+    stroke: var(--c-draw);
+    stroke-width: 1.1;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .city .roof { fill: var(--c-roof); }
+  .city .walls { fill: var(--c-wall); }
+  .city .yard { fill: var(--c-wall); }
+  .city .garden { fill: var(--c-garden); }
+  .city .plot { fill: transparent; stroke: var(--c-accent); stroke-dasharray: 4 4; opacity: 0; }
+  .city .lawn { fill: var(--c-garden); }
+  .city .tree { fill: var(--c-tree); }
+  .city .plinth { fill: var(--c-bg); }
+  .city .spire { fill: var(--c-roof); }
+  .city .ring { fill: none; stroke-width: 0.8; opacity: 0.75; }
+  .city .cross { fill: none; stroke-width: 3; }
+  .city .landmark { pointer-events: none; }
+  .city .block { cursor: pointer; }
+  .city .is-project .roof { fill: var(--c-accent); }
+  .city .is-project .walls,
+  .city .is-project .yard { fill: var(--c-accent-deep); }
+  .city .block.is-down .plot { opacity: 1; }
+  @media (hover: hover) {
+    .city .block:not(.is-project):hover .roof { fill: var(--c-hover); }
+  }
+  .city .site { cursor: pointer; outline-offset: 4px; }
+  .city .pole { fill: none; stroke: var(--c-text); stroke-width: 1.6; }
+  .city .site rect { fill: var(--c-text); }
+  .city .site text { fill: var(--c-bg); font: 600 16px var(--font-sans); }
+  .city .site:hover rect,
+  .city .site:focus-visible rect { fill: var(--c-accent); }
+  .city .site:hover text,
+  .city .site:focus-visible text { fill: var(--c-accent-ink); }
+  @media (max-width: 1239px) {
+    .city .site { display: none; }
+  }
+  /* Small screens show less of the drawing, so move the church to the middle. */
+  @media (max-width: 899px) {
+    .city svg { width: calc(100% + 170px); margin-left: -170px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .city .mass { animation: settle 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: var(--d); }
+    .city .site { animation: settle 0.4s 0.75s backwards; }
+    @keyframes settle {
+      from { opacity: 0; transform: translateY(16px); }
+    }
+  }
+</style>
+
+<script>
+  import { blocks, blockPaths } from "../lib/city";
+
+  // A small control loop: the drawing on the server is the desired state, the
+  // set below is what is missing, and every tick repairs one block.
+  const root = document.querySelector<HTMLElement>("[data-city]");
+  const status = document.querySelector<HTMLElement>("[data-city-status]");
+  const trigger = document.querySelector<HTMLButtonElement>("[data-city-knock]");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+  if (root) {
+    const missing = new Map<number, number>();
+    const rebuilding = new Set<number>();
+    const wanted = blocks.length;
+    let timer = 0;
+    let rebuilt = 0;
+
+    const draw = (id: number, grown: number) => {
+      const group = root.querySelector(`[data-block="${id}"] .mass`);
+      if (!group) return;
+      const p = blockPaths(blocks[id], grown);
+      for (const key of ["walls", "roof", "yard", "garden"] as const)
+        group.querySelector(`.${key}`)?.setAttribute("d", p[key]);
+      (group as SVGGElement).style.visibility = grown <= 0 ? "hidden" : "";
+    };
+
+    const animate = (id: number, from: number, to: number, ms: number, done?: () => void) => {
+      if (still.matches) {
+        draw(id, to);
+        done?.();
+        return;
+      }
+      const start = performance.now();
+      const frame = (now: number) => {
+        const t = Math.min(1, (now - start) / ms);
+        draw(id, from + (to - from) * (1 - (1 - t) ** 3));
+        if (t < 1) requestAnimationFrame(frame);
+        else done?.();
+      };
+      requestAnimationFrame(frame);
+    };
+
+    const say = () => {
+      if (!status) return;
+      const standing = wanted - missing.size;
+      status.textContent = missing.size
+        ? `${wanted} blocks wanted, ${standing} standing. Rebuilding.`
+        : `${wanted} blocks wanted, ${wanted} standing.${rebuilt ? ` ${rebuilt} rebuilt so far.` : ""}`;
+    };
+
+    const tick = () => {
+      const due = [...missing].find(([id, at]) => performance.now() - at > 900 && !rebuilding.has(id));
+      if (due) {
+        const [id] = due;
+        rebuilding.add(id);
+        animate(id, 0, 1, 650, () => {
+          rebuilding.delete(id);
+          missing.delete(id);
+          rebuilt += 1;
+          root.querySelector(`[data-block="${id}"]`)?.classList.remove("is-down");
+          say();
+        });
+      }
+      if (!missing.size) {
+        clearInterval(timer);
+        timer = 0;
+      }
+    };
+
+    const knock = (id: number) => {
+      if (missing.has(id)) return;
+      missing.set(id, performance.now());
+      root.querySelector(`[data-block="${id}"]`)?.classList.add("is-down");
+      animate(id, 1, 0, 260);
+      say();
+      if (!timer) timer = window.setInterval(tick, 160);
+    };
+
+    root.addEventListener("click", (event) => {
+      const el = (event.target as Element).closest<SVGGElement>("[data-block]");
+      if (!el) return;
+      const block = blocks[Number(el.dataset.block)];
+      if (block.project) document.getElementById(block.project)?.scrollIntoView();
+      else knock(block.id);
+    });
+
+    // The button gives the keyboard the same power as the pointer.
+    const candidates = blocks.filter((b) => !b.project && b.courtyard && b.depth > 0);
+    trigger?.addEventListener("click", () => {
+      const free = candidates.filter((b) => !missing.has(b.id));
+      for (let i = 0; i < 3 && free.length; i++)
+        knock(free.splice(Math.floor(Math.random() * free.length), 1)[0].id);
+    });
+    say();
+  }
+</script>

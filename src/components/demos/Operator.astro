@@ -1,0 +1,182 @@
+---
+import { single, SINGLE_BOX } from "../../lib/city";
+---
+
+<div class="demo" data-demo="operator">
+  <div class="demo-part">
+    <p class="demo-title">What you ask for</p>
+    <div class="mt-3 grid grid-cols-2 gap-4">
+      <label class="field">Replicas <input type="number" min="1" max="10" value="3" data-replicas /></label>
+      <label class="field">Port <input type="number" min="1" max="65535" value="8080" data-port /></label>
+    </div>
+    <label class="check mt-3"><input type="checkbox" data-auto /> Scale automatically, 2 to 10 replicas</label>
+  </div>
+  <div class="demo-part">
+    <p class="demo-title">What is in the cluster</p>
+    <p class="text-sm text-mute">Each block is a running replica. Click one to knock it down.</p>
+    <div class="pods mt-3" data-pods></div>
+    <template data-pod>
+      <button type="button" class="pod" aria-label="Knock down this replica">
+        <svg viewBox={SINGLE_BOX} aria-hidden="true">
+          <path class="walls" d={single.walls} /><path class="roof" d={single.roof} /><path class="yard" d={single.yard} /><path class="garden" d={single.garden} />
+        </svg>
+      </button>
+    </template>
+    <ul class="mt-2 divide-y" data-children></ul>
+  </div>
+  <div class="demo-part">
+    <p class="demo-title mb-2">Events, newest first</p>
+    <ol class="demo-log" data-log aria-live="polite"></ol>
+  </div>
+</div>
+
+<style is:global>
+  .pods { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: 0.2rem; min-height: 4.4rem; align-content: start; }
+  .pod { display: block; border-radius: 5px; }
+  .pod svg { display: block; width: 100%; max-width: 5.4rem; }
+  .pod path { stroke: var(--c-draw); stroke-width: 2; stroke-linejoin: round; }
+  .pod .roof { fill: var(--c-accent); }
+  .pod .walls, .pod .yard { fill: var(--c-accent-deep); }
+  .pod .garden { fill: var(--c-garden); }
+  .pod:hover .roof { fill: var(--c-accent-soft); }
+  .pod.is-extra .roof { fill: var(--c-roof); }
+  .pod.is-extra .walls, .pod.is-extra .yard { fill: var(--c-wall); }
+  .pod.is-gone { pointer-events: none; }
+  .pod.is-gone path { fill: transparent; stroke: var(--c-accent-deep); stroke-dasharray: 6 6; }
+  .pod.is-gone .walls, .pod.is-gone .yard, .pod.is-gone .garden { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .pod:not(.is-gone) svg { animation: pod-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+    @keyframes pod-in { from { opacity: 0; transform: translateY(10px); } }
+  }
+  [data-demo="operator"] .child { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; min-height: 3.6rem; padding-block: 0.5rem; }
+  [data-demo="operator"] .child > span { flex: 1 1 11rem; }
+  @media (max-width: 479px) { [data-demo="operator"] .child > span { flex-basis: 100%; } }
+  [data-demo="operator"] .child b { font-weight: 600; }
+  [data-demo="operator"] .child small { display: block; font-size: 0.875rem; color: var(--c-mute); }
+  [data-demo="operator"] .is-drift small { color: var(--c-bad); font-weight: 600; }
+</style>
+
+<script>
+  import { reconcile, HPA, PDB, type Cluster, type Kind, type Spec } from "../../lib/demos/reconcile";
+
+  const root = document.querySelector<HTMLElement>('[data-demo="operator"]');
+  if (root) {
+    const find = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const replicas = find<HTMLInputElement>("[data-replicas]");
+    const port = find<HTMLInputElement>("[data-port]");
+    const auto = find<HTMLInputElement>("[data-auto]");
+    const list = find("[data-children]");
+    const log = find("[data-log]");
+    const cluster: Cluster = {};
+    let queued = 0;
+
+    const whole = (el: HTMLInputElement, fallback: number) => {
+      const n = Math.round(Number(el.value));
+      return n >= Number(el.min) && n <= Number(el.max) ? n : fallback;
+    };
+    let last: Spec = { replicas: 3, port: 8080, autoscaling: false };
+    const spec = (): Spec =>
+      (last = { replicas: whole(replicas, last.replicas), port: whole(port, last.port), autoscaling: auto.checked });
+
+    const rows: { kind: Kind; name: string; edit: string; text: () => string | undefined; drift: () => boolean; change: () => void }[] = [
+      {
+        kind: "deployment", name: "Deployment", edit: "Scale to 9",
+        text: () => cluster.deployment && `${cluster.deployment.replicas} replicas${last.autoscaling ? ", owned by the autoscaler" : ""}`,
+        drift: () => !last.autoscaling && cluster.deployment?.replicas !== last.replicas,
+        change: () => cluster.deployment && (cluster.deployment.replicas = 9),
+      },
+      {
+        kind: "service", name: "Service", edit: "Change port",
+        text: () => cluster.service && `port ${cluster.service.port}`,
+        drift: () => cluster.service?.port !== last.port,
+        change: () => cluster.service && (cluster.service.port = 9999),
+      },
+      {
+        kind: "hpa", name: "Autoscaler", edit: "Raise limit",
+        text: () => cluster.hpa && `${cluster.hpa.min} to ${cluster.hpa.max} replicas`,
+        drift: () => cluster.hpa?.max !== HPA.max,
+        change: () => cluster.hpa && (cluster.hpa.max = 99),
+      },
+      {
+        kind: "pdb", name: "Disruption budget", edit: "Set to 0",
+        text: () => cluster.pdb && `at least ${cluster.pdb.minAvailable} always up`,
+        drift: () => cluster.pdb?.minAvailable !== PDB.minAvailable,
+        change: () => cluster.pdb && (cluster.pdb.minAvailable = 0),
+      },
+    ];
+
+    const write = (line: string) => {
+      const li = document.createElement("li");
+      li.textContent = line;
+      log.prepend(li);
+      while (log.children.length > 5) log.lastElementChild!.remove();
+    };
+
+    // Rows are kept and updated in place, so keyboard focus is never lost.
+    const views = rows.map((row) => {
+      const li = document.createElement("li");
+      li.className = "child";
+      li.innerHTML = "<span><b></b><small></small></span><button class='btn btn-small' type='button'></button><button class='btn btn-small' type='button'>Delete</button>";
+      li.querySelector("b")!.textContent = row.name;
+      const [edit, remove] = li.querySelectorAll("button");
+      edit.textContent = row.edit;
+      edit.setAttribute("aria-label", `${row.name}: ${row.edit}`);
+      remove.setAttribute("aria-label", `Delete ${row.name}`);
+      edit.addEventListener("click", () => { row.change(); touched(`you: edited the ${row.name} by hand`); });
+      remove.addEventListener("click", () => { delete cluster[row.kind]; touched(`you: deleted the ${row.name}`); });
+      list.append(li);
+      return { li, row, edit, remove, small: li.querySelector("small")! };
+    });
+
+    const pods = find("[data-pods]");
+    const podTemplate = root.querySelector<HTMLTemplateElement>("[data-pod]")!;
+    const drawPods = () => {
+      const count = cluster.deployment?.replicas ?? 0;
+      while (pods.children.length > count) pods.lastElementChild!.remove();
+      while (pods.children.length < count) {
+        const pod = podTemplate.content.firstElementChild!.cloneNode(true) as HTMLButtonElement;
+        // Pods belong to the Deployment, so Kubernetes itself replaces them.
+        pod.addEventListener("click", () => {
+          if (pod.classList.contains("is-gone")) return;
+          pod.classList.add("is-gone");
+          write("you: deleted a pod");
+          setTimeout(() => {
+            if (!pod.isConnected) return;
+            pod.classList.remove("is-gone");
+            write("SuccessfulCreate: the Deployment replaced the pod");
+          }, 1100);
+        });
+        pods.append(pod);
+      }
+      [...pods.children].forEach((pod, i) => pod.classList.toggle("is-extra", !last.autoscaling && i >= last.replicas));
+    };
+
+    const draw = () => {
+      spec();
+      drawPods();
+      for (const { li, row, edit, remove, small } of views) {
+        const text = row.text();
+        li.hidden = row.kind === "hpa" && !last.autoscaling && !cluster.hpa;
+        li.style.display = li.hidden ? "none" : "";
+        const drift = row.drift();
+        li.classList.toggle("is-drift", drift);
+        small.textContent = text ? (drift ? `${text}, not what you asked for` : text) : "missing";
+        edit.disabled = remove.disabled = !text;
+      }
+    };
+
+    const run = () => {
+      queued = 0;
+      const events = reconcile(spec(), cluster);
+      events.forEach(write);
+      draw();
+    };
+    const queue = () => {
+      draw();
+      if (!queued) queued = window.setTimeout(run, 1100);
+    };
+    const touched = (line: string) => { write(line); queue(); };
+    [replicas, port, auto].forEach((el) => el.addEventListener("input", queue));
+    run();
+  }
+</script>
