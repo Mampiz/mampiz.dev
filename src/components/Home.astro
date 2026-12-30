@@ -1,0 +1,21 @@
+---
+/** The building a project lives in, lifted out of the city and drawn larger. */
+import Landmark from "./Landmark.astro";
+import Signs from "./Signs.astro";
+import { blocks, project } from "../lib/city";
+interface Props { slug: string }
+const { slug } = Astro.props;
+const block = blocks.find((b) => b.project === slug)!;
+const [x, y] = project([block.depth / 2, block.depth / 2]).map(Math.round);
+const [cx] = project([block.shape.reduce((s, p) => s + p[0], 0) / 8, block.shape.reduce((s, p) => s + p[1], 0) / 8]).map(Math.round);
+---
+
+<div class="city home" aria-hidden="true">
+  <svg viewBox={`${cx - 62} ${y - 124} 124 170`}><g class="block is-project has-home"><Landmark block={block} quiet /><Signs name={slug} /></g></svg>
+</div>
+
+<style is:global>
+  .home.city { position: static; overflow: visible; }
+  .home.city svg { width: 8.5rem; height: auto; margin: 0; overflow: visible; }
+  .home.city .block { cursor: auto; }
+</style>

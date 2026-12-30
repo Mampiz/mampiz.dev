@@ -1,6 +1,6 @@
 ---
 import "../styles/global.css";
-import { person } from "../data/site";
+import { experience, person } from "../data/site";
 import { asset } from "../lib/url";
 
 interface Props {
@@ -26,13 +26,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? "https://example.com
     <meta name="author" content={person.name} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href={asset("favicon.svg")} type="image/svg+xml" />
-    <link rel="apple-touch-icon" href={asset("media/avatar.jpg")} />
+    <link rel="apple-touch-icon" href={asset("touch-icon.png")} />
 
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(asset("og.png"), canonical)} />
+    <meta property="og:image:alt" content="A line drawing of Barcelona where each of my projects lives in a real building." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#ffe27a" />
 
@@ -80,22 +81,33 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? "https://example.com
       is:inline
       set:html={JSON.stringify({
         "@context": "https://schema.org",
-        "@type": "Person",
-        name: person.name,
-        jobTitle: person.role,
-        email: `mailto:${person.email}`,
+        "@type": "ProfilePage",
         url: canonical.href,
-        address: { "@type": "PostalAddress", addressLocality: person.location },
-        sameAs: [person.github, person.linkedin],
+        mainEntity: {
+          "@type": "Person",
+          "@id": new URL(asset("#me"), canonical).href,
+          name: person.name,
+          alternateName: person.handle,
+          jobTitle: person.role,
+          description: person.summary,
+          image: new URL(asset("media/avatar.jpg"), canonical).href,
+          email: `mailto:${person.email}`,
+          address: { "@type": "PostalAddress", addressLocality: person.location, addressCountry: "ES" },
+          worksFor: { "@type": "Organization", name: experience[0].company },
+          alumniOf: { "@type": "CollegeOrUniversity", name: "EPSEVG, Universitat Politècnica de Catalunya" },
+          knowsAbout: ["Go", "Kubernetes", "Kubernetes operators", "Platform engineering", "Software supply chain security", "C", "C++", "AUTOSAR"],
+          knowsLanguage: ["ca", "es", "en"],
+          sameAs: [person.github, person.linkedin],
+        },
       })}
     />
   </head>
 
   <body data-game={asset("snake")}>
     <a
-      href="#work"
+      href="#main"
       class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-bg"
-      >Skip to work</a
+      >Skip to content</a
     >
     <slot />
 
@@ -112,6 +124,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? "https://example.com
         if (button) button.title = text;
       };
       tell();
+      document.addEventListener("light", tell);
       button?.addEventListener("click", () => {
         const next = following();
         window.setLight(next);

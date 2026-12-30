@@ -1,0 +1,145 @@
+---
+/** The small panel under the hero: one button, and a terminal for the curious. */
+import { HOMES } from "../lib/city";
+import { asset } from "../lib/url";
+const tries = ["k get blocks", "k delete block la-pedrera", "k delete blocks --all"];
+---
+
+<div class="knock" data-console data-homes={JSON.stringify(HOMES)} data-cv={asset("cv")}>
+  <div class="terminal" id="terminal" data-terminal hidden>
+    <ol data-screen aria-live="polite" tabindex="0" aria-label="Terminal output"></ol>
+    <form data-prompt>
+      <label for="command">$</label>
+      <input id="command" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Command" placeholder="help" />
+    </form>
+    <p class="tries">{tries.map((t) => <button type="button" data-try={t}>{t}</button>)}</p>
+  </div>
+  <button type="button" class="btn btn-small" data-city-knock>Knock down three blocks</button>
+  <button type="button" class="btn btn-small" data-open aria-expanded="false" aria-controls="terminal">Open a terminal</button>
+  <p data-city-status aria-live="polite">Click any white block to knock it down.</p>
+</div>
+
+<style>
+  .knock {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.6rem;
+    max-width: 100%;
+    padding: 0.6rem;
+    border: 1.5px solid var(--c-text);
+    border-radius: 10px;
+    background: var(--c-bg);
+    font-size: 0.9688rem;
+    font-variant-numeric: tabular-nums;
+    pointer-events: auto;
+  }
+  .knock > p { padding-inline: 0.4rem; }
+  .knock:has(.terminal:not([hidden])) { max-width: 36rem; }
+  .terminal {
+    flex: 1 0 100%;
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border-radius: 5px;
+    background: #121212;
+    color: #f7f7f4;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+  }
+  .terminal[hidden] { display: none; }
+  .terminal ol { height: 7.6rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .terminal :global(li.typed) { color: #ffd21f; }
+  .terminal form { display: flex; gap: 0.6rem; margin-top: 0.4rem; color: #ffd21f; }
+  .terminal input { flex: 1; min-width: 0; background: none; color: inherit; font-size: max(0.8125rem, 13px); outline: none; }
+  .terminal form:focus-within { box-shadow: 0 2px #ffd21f; }
+  .terminal input::placeholder { color: #a0a09a; }
+  .tries { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+  .tries button { padding: 0.3rem 0.55rem; border: 1px solid #62625e; border-radius: 4px; text-align: left; }
+  .tries button:hover { border-color: #ffd21f; color: #ffd21f; }
+  @media (max-width: 899px) {
+    .knock { width: 100%; }
+    .terminal { width: 100%; }
+    /* Anything smaller makes a phone zoom in on focus. */
+    .terminal input { font-size: 16px; }
+  }
+</style>
+
+<script>
+  import { run, type View } from "../lib/console";
+  import { blocks } from "../lib/city";
+
+  const root = document.querySelector<HTMLElement>("[data-console]");
+  const city = document.querySelector<HTMLElement>("[data-city]");
+  if (root && city) {
+    const find = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const [terminal, screen, form, input, open] = [find("[data-terminal]"), find("[data-screen]"), find<HTMLFormElement>("[data-prompt]"), find<HTMLInputElement>("#command"), find<HTMLButtonElement>("[data-open]")];
+    const homes = JSON.parse(root.dataset.homes!) as Record<string, string>;
+    const past: string[] = [];
+    let at = 0;
+
+    const down = (id: number) => city.querySelector(`[data-block="${id}"]`)!.classList.contains("is-down");
+    const look = (): View => ({
+      wanted: blocks.length,
+      standing: blocks.length - city.querySelectorAll(".is-down").length,
+      buildings: blocks.filter((b) => b.icon && !b.project).map((b) => ({ id: b.id, name: b.icon!, down: down(b.id) })),
+      projects: Object.entries(homes).map(([slug, home]) => ({ slug, home })),
+    });
+    const print = (text: string, typed = false) => {
+      screen.append(Object.assign(document.createElement("li"), { textContent: text, className: typed ? "typed" : "" }));
+      while (screen.children.length > 120) screen.firstElementChild!.remove();
+      screen.scrollTop = screen.scrollHeight;
+    };
+    const toggle = (show: boolean) => {
+      terminal.hidden = !show;
+      open.setAttribute("aria-expanded", String(show));
+      open.textContent = show ? "Close the terminal" : "Open a terminal";
+      if (show && !screen.children.length) print("This city is a cluster. Delete something, or type help.");
+      // On a phone the keyboard would cover the city, so wait to be asked.
+      if (show && matchMedia("(hover: hover)").matches) input.focus({ preventScroll: true });
+      if (!show) open.focus({ preventScroll: true });
+    };
+    const knock = (ids: number[]) => city.dispatchEvent(new CustomEvent("knock", { detail: ids }));
+    const execute = (line: string) => {
+      if (!line.trim()) return;
+      past.push(line);
+      at = past.length;
+      print(`$ ${line}`, true);
+      const { lines, effect } = run(line, look());
+      lines.forEach((l) => print(l));
+      if (!effect) return;
+      if (effect.do === "knock") knock(effect.ids);
+      if (effect.do === "knock-all") knock(blocks.filter((b) => !b.project).map((b) => b.id));
+      if (effect.do === "open") document.getElementById(effect.slug)?.scrollIntoView();
+      if (effect.do === "light") {
+        window.setLight(effect.name);
+        document.dispatchEvent(new Event("light"));
+      }
+      if (effect.do === "fireworks") {
+        window.setLight("dark");
+        document.dispatchEvent(new Event("light"));
+        document.dispatchEvent(new Event("fireworks"));
+      }
+      if (effect.do === "cv") location.href = root.dataset.cv!;
+      if (effect.do === "clear") screen.replaceChildren();
+      if (effect.do === "close") toggle(false);
+    };
+    open.addEventListener("click", () => toggle(terminal.hidden));
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      execute(input.value);
+      input.value = "";
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") toggle(false);
+      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+      event.preventDefault();
+      at = Math.max(0, Math.min(past.length, at + (event.key === "ArrowUp" ? -1 : 1)));
+      input.value = past[at] ?? "";
+    });
+    root.addEventListener("click", (event) => {
+      const line = (event.target as Element).closest<HTMLElement>("[data-try]")?.dataset.try;
+      if (line) execute(line);
+    });
+  }
+</script>

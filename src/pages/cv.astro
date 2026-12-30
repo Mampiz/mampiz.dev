@@ -16,7 +16,7 @@ const bare = (url: string) => url.replace("https://", "");
 
 <Layout title={`CV | ${person.short}`} description={`CV of ${person.name}, software engineer in Barcelona.`}>
   <div class="print:hidden"><Header /></div>
-  <main class="cv">
+  <main id="main" class="cv">
     <div class="tools">
       <button type="button" class="btn btn-primary" data-print>Print or save as PDF</button>
       <p class="text-dim">In a terminal: <code class="font-mono text-[0.875rem] [overflow-wrap:anywhere]">{command}</code></p>

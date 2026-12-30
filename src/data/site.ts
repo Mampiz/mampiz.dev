@@ -231,7 +231,7 @@ export const projects: Project[] = [
     name: "BirdVision",
     kicker: "Computer vision platform · Final degree project",
     headline: "Point a camera at a drinking trough. Get species, place and time.",
-    year: "2025–2026",
+    year: "2025 to 2026",
     body: [
       "My final degree project at EPSEVG · UPC, built with the environmental association Alytes for outreach and education. It is a whole platform rather than a model: dataset preparation, two-stage YOLO12 training, a GPU-aware FastAPI inference service, asynchronous video jobs, and an RTMP to HLS pipeline that draws boxes on a live stream.",
       "Four modes share one backend: image upload, async video analysis, the browser webcam, and published RTMP cameras. Video jobs are content-addressed (`SHA-256(file : conf : stride)`), so re-uploading the same clip returns instantly, even for a different user, and any job still queued survives a backend restart. Every stage is bounded: worker pools, semaphores, a sliding-window rate limiter and hard timeouts on both inference and FFmpeg.",

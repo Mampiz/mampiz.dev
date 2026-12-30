@@ -1,0 +1,62 @@
+---
+/** A street down the side of the page. The taxi is wherever you are reading. */
+import Taxi from "./Taxi.astro";
+import { projects } from "../data/site";
+const stops = [
+  { id: "top", name: "Start" },
+  { id: "upstream", name: "Merged code" },
+  ...projects.map((p) => ({ id: p.slug, name: p.name })),
+  { id: "experience", name: "Experience" },
+  { id: "contact", name: "Contact" },
+];
+---
+
+<nav class="route" aria-label="Sections" data-route>
+  <ol>{stops.map((s) => <li><a href={`#${s.id}`} data-stop={s.id}><span>{s.name}</span></a></li>)}</ol>
+  <div class="cab" data-cab><Taxi heading={90} /></div>
+</nav>
+
+<style>
+  .route { display: none; }
+  /* Only where the page leaves room for it. */
+  @media (min-width: 1440px) and (min-height: 600px) {
+    .route { position: fixed; z-index: 20; right: 1.6rem; top: 50%; display: block; translate: 0 -50%; opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; }
+    .route.is-on { opacity: 1; visibility: visible; }
+  }
+  .route ol { position: relative; display: grid; margin: 0; padding: 0; list-style: none; }
+  .route ol::before { content: ""; position: absolute; right: 9px; top: 22px; bottom: 22px; border-left: 2px dashed var(--c-text); opacity: 0.45; }
+  .route a { position: relative; display: flex; align-items: center; justify-content: flex-end; height: 44px; padding-right: 32px; }
+  .route a::after { content: ""; position: absolute; right: 4px; width: 12px; height: 12px; border: 2px solid var(--c-text); border-radius: 3px; background: var(--c-bg); }
+  .route span { padding: 0.15rem 0.55rem; border-radius: 4px; background: var(--c-text); color: var(--c-bg); font-size: 0.875rem; font-weight: 600; opacity: 0; transition: opacity 0.15s; }
+  .route a:hover span, .route a:focus-visible span { opacity: 1; }
+  .cab { position: absolute; right: -11px; top: 0; width: 42px; pointer-events: none; }
+</style>
+
+<script>
+  const route = document.querySelector<HTMLElement>("[data-route]");
+  if (route) {
+    const cab = route.querySelector<HTMLElement>("[data-cab]")!;
+    const stops = [...route.querySelectorAll<HTMLElement>("[data-stop]")].map((link) => ({ link, target: document.getElementById(link.dataset.stop!)! }));
+    let waiting = false;
+    const place = () => {
+      waiting = false;
+      route.classList.toggle("is-on", scrollY > innerHeight * 0.6);
+      const line = innerHeight * 0.4;
+      const tops = stops.map(({ target }) => target.getBoundingClientRect().top - line);
+      let i = tops.findLastIndex((top) => top <= 0);
+      i = Math.max(0, i);
+      const span = (tops[i + 1] ?? tops[i] + 1) - tops[i];
+      const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
+      const at = end ? stops.length - 1 : Math.min(stops.length - 1, i + Math.min(1, Math.max(0, -tops[i] / span)));
+      cab.style.transform = `translateY(${(at * 44 + 7).toFixed(1)}px)`;
+      stops.forEach(({ link }, j) => (j === Math.floor(at + 0.01) ? link.setAttribute("aria-current", "true") : link.removeAttribute("aria-current")));
+    };
+    const ask = () => {
+      if (!waiting) requestAnimationFrame(place);
+      waiting = true;
+    };
+    addEventListener("scroll", ask, { passive: true });
+    addEventListener("resize", ask);
+    place();
+  }
+</script>

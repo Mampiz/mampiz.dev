@@ -113,6 +113,9 @@
   --c-tree: #d9d9d3;
 }
 
+/* The text column only sticks when all of it fits on the screen. */
+@custom-variant tall (@media (min-width: 1024px) and (min-height: 900px));
+
 @theme inline {
   --color-bg: var(--c-bg);
   --color-surface: var(--c-surface);

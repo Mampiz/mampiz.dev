@@ -1,0 +1,84 @@
+---
+/** What the visit came to, printed by the taxi. Counted in the page, sent nowhere. */
+import { person } from "../data/site";
+---
+
+<aside class="receipt" data-receipt aria-label="Taxi receipt for your visit">
+  <p class="head"><b>Taxi receipt</b><span data-when>Barcelona</span></p>
+  <dl>
+    <div><dt>Distance scrolled</dt><dd data-far>0.0 m</dd></div>
+    <div><dt>Time on board</dt><dd data-time>0 min</dd></div>
+    <div><dt>Blocks knocked down</dt><dd data-down>0</dd></div>
+    <div><dt>Blocks rebuilt</dt><dd data-up>0</dd></div>
+    <div><dt>Projects you tried</dt><dd data-tried>0 of 5</dd></div>
+    <div class="total"><dt>Total</dt><dd>0.00 €</dd></div>
+  </dl>
+  <p class="foot"><a href={`mailto:${person.email}?subject=${encodeURIComponent("I took the taxi")}`}>Leave a tip by email</a></p>
+</aside>
+
+<style>
+  .receipt {
+    --tooth: 9px;
+    width: min(100%, 18rem);
+    padding: 1.4rem 1.2rem 1.7rem;
+    background: #fff;
+    color: #121212;
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+    transform: rotate(-1.6deg);
+    /* The torn edge at the bottom of the roll. */
+    mask: conic-gradient(from -45deg at 50% 100%, #0000 90deg, #000 0) 0 0 / calc(var(--tooth) * 2) 100%;
+    mask: conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) 50% 100% / calc(var(--tooth) * 2) var(--tooth) repeat-x, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--tooth) + 0.5px) no-repeat;
+  }
+  .head { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: 0.7rem; }
+  .receipt dl { border-top: 1.5px dashed #121212; border-bottom: 1.5px dashed #121212; padding-block: 0.6rem; }
+  .receipt dl div { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.12rem; }
+  .total { font-weight: 700; margin-top: 0.4rem; font-size: 1.125rem; }
+  .foot { padding-top: 0.8rem; font-weight: 600; }
+  .foot a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-receipt]");
+  if (root) {
+    const set = (key: string, text: string) => {
+      const el = root.querySelector(`[data-${key}]`)!;
+      if (el.textContent !== text) el.textContent = text;
+    };
+    const began = Date.now();
+    const tried = new Set<string>();
+    let [far, down, up, last] = [0, 0, 0, scrollY];
+    const total = document.querySelectorAll("[data-demo]").length;
+    const stamp = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const print = () => {
+      // A CSS pixel is 1/96 of an inch.
+      set("far", `${((far / 96) * 0.0254).toFixed(1)} m`);
+      set("time", `${Math.max(1, Math.round((Date.now() - began) / 60000))} min`);
+      set("down", String(down));
+      set("up", String(up));
+      set("tried", `${tried.size} of ${total}`);
+      set("when", stamp.format(new Date()));
+    };
+    addEventListener("scroll", () => {
+      far += Math.abs(scrollY - last);
+      last = scrollY;
+    }, { passive: true });
+    document.addEventListener("block", (event) => {
+      if ((event as CustomEvent<string>).detail === "down") down += 1;
+      else up += 1;
+    });
+    for (const type of ["click", "input"])
+      document.addEventListener(type, (event) => {
+        // The models press their own buttons on load; only count people.
+        const demo = event.isTrusted && (event.target as Element).closest?.<HTMLElement>("[data-demo]");
+        if (demo && (event.target as Element).closest("button, input, select, label")) tried.add(demo.dataset.demo!);
+      });
+    let timer = 0;
+    new IntersectionObserver(([entry]) => {
+      clearInterval(timer);
+      if (!entry.isIntersecting) return;
+      print();
+      timer = window.setInterval(print, 500);
+    }).observe(root);
+  }
+</script>

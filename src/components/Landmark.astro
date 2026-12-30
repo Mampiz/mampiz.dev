@@ -1,17 +1,11 @@
 ---
 /** A block with a known building on it. Its name shows when you rest on it. */
 import { club, landmark, wheel } from "../lib/landmarks";
+import { WHY } from "../lib/city";
 import type { Part } from "../lib/landmarks";
 import type { Block } from "../lib/city";
-interface Props { block: Block }
-const { block } = Astro.props;
-const WHY: Record<string, string> = {
-  "Tres Xemeneies": "Lose one of the three and it comes back.",
-  Razzmatazz: "A club, because the project is a backstage.",
-  "Arc de Triomf": "A gate, with somebody checking who comes in.",
-  "Calatrava and Collserola towers": "When one goes quiet, the other answers.",
-  "Monument a Colom": "In Catalan, colom is also a pigeon.",
-};
+interface Props { block: Block; /** Leave out the name, where the text already says it. */ quiet?: boolean }
+const { block, quiet } = Astro.props;
 // Runs of parts that belong together, so one of them can move on its own.
 const runs: { g?: string; parts: Part[] }[] = [];
 for (const part of landmark(block)) {
@@ -22,7 +16,7 @@ const hub = block.icon === "Tibidabo" ? wheel(block) : null;
 const night = block.icon === "Razzmatazz" ? club(block) : null;
 ---
 
-<title>{WHY[block.icon!] ? `${block.icon}. ${WHY[block.icon!]}` : block.icon}</title>
+{!quiet && <title>{WHY[block.icon!] ? `${block.icon}. ${WHY[block.icon!]}` : block.icon}</title>}
 {runs.map(({ g, parts }) => g
   ? <g class={g}>{parts.map((p) => <path class={p.c} d={p.d} />)}</g>
   : parts.map((p) => <path class={p.c} d={p.d} />))}

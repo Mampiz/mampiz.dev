@@ -200,6 +200,10 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
   .city .arm { transform-origin: 0 -11px; transition: transform 0.55s; }
   .city .is-open .arm { transform: rotate(82deg); }
   .city .is-open .light { fill: #2fd46f; }
+  .city .burst { pointer-events: none; }
+  .city .burst path { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+  .city .burst g { animation: burst 1.4s cubic-bezier(0.1, 0.7, 0.3, 1) forwards; }
+  @keyframes burst { from { transform: scale(0.05); opacity: 1; } 55% { opacity: 1; } to { transform: scale(1) translateY(10px); opacity: 0; } }
   .city .crane { pointer-events: none; }
   .city .crane path { fill: none; stroke: var(--c-accent-deep); stroke-width: 2.2; }
   .city .landmark { pointer-events: none; }
@@ -296,18 +300,19 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
       return g;
     };
 
+    let latest = -1;
     const say = () => {
       if (!status) return;
       const standing = wanted - missing.size;
       status.textContent = missing.size
-        ? `${wanted} blocks wanted, ${standing} standing. Rebuilding.`
+        ? `${wanted} blocks wanted, ${standing} standing. ${missing.has(latest) && blocks[latest].icon ? `${blocks[latest].icon} is coming back.` : "Rebuilding."}`
         : `${wanted} blocks wanted, ${wanted} standing.${rebuilt ? ` ${rebuilt} rebuilt so far.` : ""}`;
     };
 
     const tick = () => {
-      const due = [...missing].find(([id, at]) => performance.now() - at > 900 && !rebuilding.has(id));
-      if (due) {
-        const [id] = due;
+      // One crane at a time, unless somebody deleted the whole city.
+      const due = [...missing].filter(([id, at]) => performance.now() - at > 900 && !rebuilding.has(id));
+      for (const [id] of due.slice(0, Math.ceil(missing.size / 40))) {
         rebuilding.add(id);
         const machine = crane(id);
         animate(id, 0, 1, 900, () => {
@@ -315,6 +320,7 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
           rebuilding.delete(id);
           missing.delete(id);
           rebuilt += 1;
+          document.dispatchEvent(new CustomEvent("block", { detail: "up" }));
           root.querySelector(`[data-block="${id}"]`)?.classList.remove("is-down");
           say();
         });
@@ -328,12 +334,15 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
     const knock = (id: number) => {
       if (missing.has(id)) return;
       missing.set(id, performance.now());
+      latest = id;
+      document.dispatchEvent(new CustomEvent("block", { detail: "down" }));
       root.querySelector(`[data-block="${id}"]`)?.classList.add("is-down");
       animate(id, 1, 0, 260);
       say();
       if (!timer) timer = window.setInterval(tick, 160);
     };
 
+    root.addEventListener("knock", (event) => (event as CustomEvent<number[]>).detail.forEach((id) => knock(id)));
     root.addEventListener("click", (event) => {
       const el = (event.target as Element).closest<SVGGElement>("[data-block]");
       if (!el) return;
@@ -357,6 +366,39 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
         knock(free.splice(Math.floor(Math.random() * free.length), 1)[0].id);
     });
     say();
+  }
+</script>
+
+<script>
+  import { isFireworksNight } from "../lib/festes";
+
+  // New Year's Eve, Sant Joan and La Mercè. Also by request, from the terminal.
+  const svg = document.querySelector<SVGSVGElement>("[data-city] svg");
+  const colours = ["#ffd21f", "var(--c-text)", "#e23b22", "#2fd46f"];
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const burst = () => {
+    if (!svg || calm.matches) return;
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    const size = 45 + Math.random() * 55;
+    const rays = 14;
+    g.setAttribute("class", "burst");
+    g.setAttribute("transform", `translate(${1580 + Math.random() * 800} ${50 + Math.random() * 230})`);
+    g.style.setProperty("--ink", colours[Math.floor(Math.random() * colours.length)]);
+    g.innerHTML = `<g>${Array.from({ length: rays }, (_, i) => {
+      const a = (i / rays) * Math.PI * 2;
+      const at = (d: number) => `${(Math.cos(a) * d).toFixed(1)} ${(Math.sin(a) * d).toFixed(1)}`;
+      return `<path d="M${at(size * 0.35)}L${at(size)}"/>`;
+    }).join("")}</g>`;
+    svg.append(g);
+    setTimeout(() => g.remove(), 1500);
+  };
+  const show = (count: number) => {
+    for (let i = 0; i < count; i++) setTimeout(burst, i * 260 + Math.random() * 200);
+  };
+  document.addEventListener("fireworks", () => show(24));
+  if (isFireworksNight(new Date())) {
+    show(12);
+    setInterval(() => !document.hidden && scrollY < innerHeight && show(5), 6000);
   }
 </script>
 

@@ -1,4 +1,6 @@
 ---
+import Home from "./Home.astro";
+import { HOMES, WHY } from "../lib/city";
 import type { Project } from "../data/site";
 import { demos } from "../data/demos";
 import { asset } from "../lib/url";
@@ -8,12 +10,16 @@ interface Props {
   project: Project;
 }
 const { project } = Astro.props;
-const { lead, note } = demos[project.slug];
+const { lead, note, wrong } = demos[project.slug];
 ---
 
 <article id={project.slug} class="project">
   <div class="shell grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-    <div class="self-start lg:sticky lg:top-10">
+    <div class="self-start tall:sticky tall:top-8">
+      <div class="mb-6 flex items-end gap-5">
+        <Home slug={project.slug} />
+        <p class="max-w-[13rem] pb-2 text-[0.9063rem] text-mute"><b class="font-semibold text-ink">{HOMES[project.slug]}</b><br />{WHY[HOMES[project.slug]]}</p>
+      </div>
       <p class="text-dim"><b class="font-semibold text-ink">{project.name}</b>, {demos[project.slug].what}</p>
       <h3 class="mt-3 text-[clamp(1.75rem,3vw,2.5rem)]">{project.headline}</h3>
       <p class="mt-5 max-w-[34rem] text-dim">{lead}</p>
@@ -25,6 +31,10 @@ const { lead, note } = demos[project.slug];
           </div>
         ))}
       </dl>
+      <div class="wrong">
+        <h4 class="font-semibold text-ink">{wrong.title}</h4>
+        <p class="mt-1 text-dim">{wrong.text} <a class="link" href={wrong.url}>{wrong.link}</a></p>
+      </div>
       <ul class="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-medium">
         {project.repo && <li><a class="link" href={project.repo}>Read the code</a></li>}
         {project.demo && <li><a class="link" href={project.demo}>Open the live demo</a></li>}
@@ -56,6 +66,7 @@ const { lead, note } = demos[project.slug];
 </article>
 
 <style>
+  .wrong { max-width: 34rem; margin-top: 2rem; padding: 0.9rem 1.1rem; border-radius: 5px; background: var(--c-surface-2); }
   .project {
     padding-block: clamp(3.5rem, 7vw, 6rem);
     border-top: 1px solid var(--c-line);

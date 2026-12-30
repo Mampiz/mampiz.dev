@@ -99,6 +99,15 @@ export const HOMES: Record<string, string> = {
   birdvision: "Monument a Colom",
 };
 
+/** The reason, in a line a visitor can read. */
+export const WHY: Record<string, string> = {
+  "Tres Xemeneies": "Lose one of the three and it comes back.",
+  Razzmatazz: "A club, because the project is a backstage.",
+  "Arc de Triomf": "A gate, with somebody checking who comes in.",
+  "Calatrava and Collserola towers": "When one goes quiet, the other answers.",
+  "Monument a Colom": "In Catalan, colom is also a pigeon.",
+};
+
 /**
  * Other blocks with a building you would recognise. Few, spread out and kept
  * low, so the church and the projects still lead. The ones that are far from

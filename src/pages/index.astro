@@ -3,6 +3,10 @@ import Layout from "../layouts/Layout.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import Taxi from "../components/Taxi.astro";
+import Console from "../components/Console.astro";
+import Receipt from "../components/Receipt.astro";
+import Route from "../components/Route.astro";
+import { richText } from "../lib/text";
 import City from "../components/City.astro";
 import Project from "../components/Project.astro";
 import Operator from "../components/demos/Operator.astro";
@@ -41,14 +45,12 @@ const demo = {
       </div>
     </div>
     <div class="shell hero-foot">
-      <div class="knock">
-        <button type="button" class="btn btn-small" data-city-knock>Knock down three blocks</button>
-        <p data-city-status aria-live="polite">Click any white block to knock it down.</p>
-      </div>
+      <Console />
     </div>
   </div>
+  <Route />
 
-  <main>
+  <main id="main">
     <nav class="shell pt-10 min-[1240px]:hidden" aria-label="Projects">
       <ul class="grid gap-x-6 sm:grid-cols-2">
         {projects.map((p) => (
@@ -71,6 +73,7 @@ const demo = {
             <a class="group block" href={pr.url}>
               <span class="flex flex-wrap justify-between gap-x-4"><b class="font-semibold">{pr.org}/{pr.project} #{pr.number}</b><span class="text-mute">{pr.date}</span></span>
               <span class="mt-0.5 block text-dim group-hover:underline group-hover:decoration-accent group-hover:decoration-2 group-hover:underline-offset-4">{pr.title}</span>
+              <span class="mt-1 block text-[0.9375rem] text-mute" set:html={richText(pr.note)} />
             </a>
           </li>
         ))}
@@ -152,7 +155,10 @@ const demo = {
             <li><a class="link" href={asset("cv")}>CV</a></li>
           </ul>
         </div>
-        <Taxi heading={90} class="w-full max-lg:hidden" />
+        <div class="md:max-lg:col-start-2">
+          <Taxi heading={90} class="mb-2 w-44 max-lg:hidden" />
+          <Receipt />
+        </div>
       </div>
     </section>
   </main>
@@ -188,19 +194,6 @@ const demo = {
     padding-block: 1.5rem;
     pointer-events: none;
   }
-  .knock {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
-    padding: 0.6rem 1rem 0.6rem 0.6rem;
-    border: 1.5px solid var(--c-text);
-    border-radius: 10px;
-    background: var(--c-bg);
-    font-size: 0.9688rem;
-    font-variant-numeric: tabular-nums;
-    pointer-events: auto;
-  }
   .points {
     margin-top: 0.6rem;
     padding-left: 1.1rem;
@@ -224,9 +217,6 @@ const demo = {
       order: 4;
       margin-top: 0;
       padding-top: 0;
-    }
-    .knock {
-      width: 100%;
     }
   }
 </style>
