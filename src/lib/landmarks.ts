@@ -336,6 +336,33 @@ function xemeneies(k: Kit) {
   stack(-0.19);
 }
 
+/** The old water tank: brick arches all round, and a lake for a roof. */
+function diposit(k: Kit) {
+  const [E, H] = [0.3, 0.36];
+  k.plaza();
+  k.box(-E, E, -E, E, 0, H);
+  for (let i = 0; i < 5; i++) {
+    const mid = -E + (E * 2 * (i + 0.5)) / 5;
+    k.add("portal", arch(k.onLeft(E), mid, 0.04, 0, 0.27));
+    k.add("portal", arch(k.onRight(E), mid, 0.04, 0, 0.27));
+  }
+  k.stroke("bands", [[-E, E, 0.31], [E, E, 0.31], [E, -E, 0.31]]);
+  const rim = 0.235;
+  k.face("pane", [[-rim, -rim, H], [rim, -rim, H], [rim, rim, H], [-rim, rim, H]]);
+  for (const d of [-0.1, 0.04]) k.stroke("current", [[d - 0.06, d + 0.1, H], [d + 0.06, d + 0.02, H], [d + 0.12, d - 0.1, H]]);
+}
+
+/** Montjuïc's fountain: three basins. The water is drawn by Signs.astro. */
+function font(k: Kit) {
+  k.plaza();
+  k.drum(0, 0, 0.32, 0, 0.05);
+  k.disc("pane", 0, 0, 0.05, 0.285);
+  k.drum(0, 0, 0.19, 0.05, 0.11);
+  k.disc("pane", 0, 0, 0.11, 0.16);
+  k.drum(0, 0, 0.09, 0.11, 0.18);
+  k.disc("pane", 0, 0, 0.18, 0.065);
+}
+
 /** Montjuïc's leaning needle and the tower on Collserola, held by cables. */
 function antennas(k: Kit) {
   k.plaza();
@@ -486,6 +513,8 @@ function peix(k: Kit) {
 }
 
 const DRAW: Record<string, (k: Kit, c: Pt) => void> = {
+  "Dipòsit de les Aigües": diposit,
+  "Font Màgica": font,
   Razzmatazz: razzmatazz,
   "La Monumental": monumental,
   "Mercat de Sant Antoni": santAntoni,

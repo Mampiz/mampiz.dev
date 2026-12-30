@@ -8,9 +8,10 @@ import { projects } from "../data/site";
 
 const names = Object.fromEntries(projects.map((p) => [p.slug, p.name]));
 const labels = Object.keys(SITES).map((slug) => {
-  const { x, y, pole } = labelAt(slug);
+  const { x, y, pole, side } = labelAt(slug);
   const name = names[slug];
-  return { slug, name, x, y, pole, w: name.length * 8.7 + 26 };
+  const w = name.length * 8.7 + 26;
+  return { slug, name, x, y, pole, w, left: side ? x + 12 - w : x - 12 };
 });
 
 // Painted back to front, so everything has to be in one list.
@@ -40,7 +41,7 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
     viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
     preserveAspectRatio="xMidYMid slice"
     role="group"
-    aria-label="Line drawing of Barcelona's Eixample around the Sagrada Família. Five blocks are links to projects."
+    aria-label="Line drawing of Barcelona's Eixample around the Sagrada Família. Seven blocks are links to projects."
   >
     {scene.map(({ depth, block, tree, landmark, cab, gate }) => {
       if (gate)
@@ -129,8 +130,8 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
     {labels.map((l) => (
       <a href={`#${l.slug}`} class="site" data-site={l.slug}>
         <path class="pole" d={`M${l.x} ${l.y}v${-l.pole}`} />
-        <rect x={l.x - 12} y={l.y - l.pole - 32} width={l.w} height="32" rx="4" />
-        <text x={l.x + 1} y={l.y - l.pole - 11}>{l.name}</text>
+        <rect x={l.left} y={l.y - l.pole - 32} width={l.w} height="32" rx="4" />
+        <text x={l.left + 13} y={l.y - l.pole - 11}>{l.name}</text>
       </a>
     ))}
   </svg>
@@ -166,8 +167,8 @@ const layer = (group: string) => spires.filter((s) => s.group === group);
   /* At night not everybody is home. */
   [data-theme="dark"] .city .t0 .windows,
   [data-theme="dark"] .city .t2 .windows { stroke: var(--c-draw); opacity: 0.45; }
-  .city .t1 .roof { fill: var(--c-roof-1); }
-  .city .t3 .roof { fill: var(--c-roof-2); }
+  .city .t1:not(.is-project) .roof { fill: var(--c-roof-1); }
+  .city .t3:not(.is-project) .roof { fill: var(--c-roof-2); }
   .city path, .city circle, .city rect { transition: fill 0.5s, stroke 0.5s; }
   .city .plot { fill: transparent; stroke: var(--c-accent); stroke-dasharray: 4 4; opacity: 0; }
   .city .lawn { fill: var(--c-garden); }

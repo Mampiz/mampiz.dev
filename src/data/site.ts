@@ -9,7 +9,7 @@ export const person = {
   linkedin: "https://linkedin.com/in/josep-mampel-marques",
   tagline: "Software engineer in Barcelona.",
   summary:
-    "I build software that repairs itself. Five projects in Go, Kubernetes and computer vision, each with a small working model you can break.",
+    "I build software that repairs itself. Seven projects in Go, Kubernetes and computer vision, each with a small working model you can break.",
 } as const;
 
 export type Metric = { value: string; label: string };
@@ -82,6 +82,53 @@ export const projects: Project[] = [
       },
     ],
     repo: "https://github.com/Mampiz/webapp-operator",
+  },
+  {
+    slug: "platform-infra",
+    name: "platform-infra",
+    kicker: "Terraform and GitOps platform",
+    headline: "An empty cluster in. A working platform out, five minutes later.",
+    year: "2026",
+    body: [
+      "This is where the other projects stop being separate demos. Terraform builds the ground: the network, the cluster, the roles, and one installation of Argo CD. Argo CD builds everything on top from Git, in waves, because a webhook has to exist before the resources it checks. The operator, the portal, the gateway and the admission control all run on it.",
+      "The rule that shaped it is that every object has one owner. Two tools that own the same thing fight over it, and an object with no owner stays broken. CI proves it on every change: it builds the platform from nothing, uses it the way its users would, then breaks it by hand and times the repair.",
+      "No long-lived credentials and no secret in Git or in the Terraform state. The AWS half is written and tested with mocked providers, and it has not been applied to a real account yet.",
+    ],
+    metrics: [
+      { value: "Under 2 s", label: "to undo a change made by hand" },
+      { value: "11", label: "applications from an empty cluster, healthy in 3.5 to 5 minutes" },
+      { value: "100", label: "services created at once, all there in 5 to 8 seconds" },
+    ],
+    stack: ["Terraform", "Argo CD", "Kubernetes", "EKS", "Helm", "External Secrets", "Prometheus", "Grafana", "GitHub Actions", "kind"],
+    media: [
+      { src: "infra-bootstrap.gif", alt: "Terminal recording: Argo CD brings up ten components in six waves on an empty cluster", caption: "one apply, and the cluster fills itself" },
+      { src: "infra-verify.gif", alt: "Terminal recording: every check passes, an unsigned image is refused and two manual changes are reverted", caption: "used, then broken by hand, in CI" },
+      { src: "infra-argocd.png", alt: "Argo CD: the platform application owns ten others, all healthy and synced", caption: "everything that runs is in Git" },
+      { src: "infra-grafana.png", alt: "Grafana dashboard of llm-gateway: errors, throughput, latency and rate limiting", caption: "llm-gateway, pushed over its limit on purpose" },
+    ],
+    repo: "https://github.com/Mampiz/platform-infra",
+  },
+  {
+    slug: "inference-platform",
+    name: "inference-platform",
+    kicker: "Model serving on Kubernetes",
+    headline: "A model that takes a GPU only while somebody is asking.",
+    year: "2026",
+    body: [
+      "An idle GPU costs the same as a busy one, so here zero replicas is a normal state. An endpoint picker holds the requests that arrive while nothing is running, and that queue is the signal KEDA scales on. CPU would say nothing about how busy a GPU is.",
+      "GPUs are claimed through Dynamic Resource Allocation instead of counted, so a pod that did not ask for one cannot see one. Distributed jobs go through Kueue and start whole or not at all, which means two half-started jobs can never block each other.",
+      "The repository checks itself against the CNCF list for AI workloads on Kubernetes, requirement by requirement, and says which ones are still missing.",
+    ],
+    metrics: [
+      { value: "40 of 40", label: "requests answered, sent with nothing running" },
+      { value: "21.3 s", label: "until the first answer, 10 of them loading the simulated model" },
+      { value: "0 GPUs", label: "held once the traffic stops" },
+    ],
+    stack: ["Gateway API", "llm-d", "KEDA", "Kueue", "Dynamic Resource Allocation", "Argo CD", "Prometheus", "kind"],
+    media: [
+      { src: "inference-verify.gif", alt: "Terminal recording: GPU claims, API keys, scale to zero, 40 of 40 requests answered and gang scheduling all pass", caption: "every claim, checked in CI. The waits are shortened" },
+    ],
+    repo: "https://github.com/Mampiz/inference-platform",
   },
   {
     slug: "idp-backstage",

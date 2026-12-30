@@ -1,0 +1,167 @@
+---
+import { OWNERS, WAVES } from "../../lib/demos/waves";
+const things = [
+  { id: "replicas", name: "status-api", edit: "Scale it to 3" },
+  { id: "image", name: "hello", edit: "Change its image" },
+  { id: "subnet", name: "A subnet", edit: "Edit its tags" },
+] as const;
+---
+
+<div class="demo" data-demo="ground">
+  <div class="demo-part">
+    <p class="demo-title">Argo CD fills the cluster in waves</p>
+    <ol class="waves" data-waves>
+      {WAVES.map((apps) => <li>{apps.map((app) => <span data-app={app}>{app}</span>)}</li>)}
+    </ol>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <button type="button" class="btn btn-small btn-primary" data-empty>Empty the cluster</button>
+      <button type="button" class="btn btn-small" data-break>Break cert-manager</button>
+    </div>
+    <p class="mt-3 min-h-[3em] text-dim" data-state aria-live="polite"></p>
+  </div>
+  <div class="demo-part">
+    <p class="demo-title">Now change something by hand</p>
+    <ul class="mt-1 divide-y">
+      {things.map((t) => (
+        <li class="owned" data-thing={t.id}>
+          <span><b>{t.name}</b><small data-now></small></span>
+          <button type="button" class="btn btn-small" data-edit aria-label={`${t.name}: ${t.edit}`}>{t.edit}</button>
+          {!OWNERS[t.id].heals && <button type="button" class="btn btn-small" data-plan>Run a plan</button>}
+        </li>
+      ))}
+    </ul>
+  </div>
+  <div class="demo-part">
+    <p class="demo-title mb-2">What happened, newest first</p>
+    <ol class="demo-log" data-log aria-live="polite"></ol>
+  </div>
+</div>
+
+<style is:global>
+  .waves { display: grid; gap: 0.4rem; margin-top: 0.8rem; }
+  .waves li { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .waves span { padding: 0.15rem 0.6rem; border: 1.5px dashed var(--c-mute); border-radius: 4px; color: var(--c-mute); font-size: 0.9063rem; }
+  .waves .is-syncing { border-style: solid; border-color: var(--c-text); color: var(--c-text); }
+  .waves .is-healthy { border: 1.5px solid var(--c-text); background: var(--c-accent); color: var(--c-accent-ink); }
+  .waves .is-stuck { border: 1.5px solid var(--c-bad); color: var(--c-bad); font-weight: 600; }
+  .owned { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; min-height: 3.6rem; padding-block: 0.5rem; }
+  .owned > span { flex: 1 1 11rem; }
+  .owned b { font-weight: 600; }
+  .owned small { display: block; font-size: 0.875rem; color: var(--c-mute); }
+  .owned.is-drift small { color: var(--c-bad); font-weight: 600; }
+  @media (max-width: 479px) { .owned > span { flex-basis: 100%; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .waves span { transition: background 0.25s, color 0.25s; }
+  }
+</style>
+
+<script>
+  import { advance, empty, OWNERS, plan, settled, WAVES, type Cluster, type Thing } from "../../lib/demos/waves";
+
+  const root = document.querySelector<HTMLElement>('[data-demo="ground"]');
+  if (root) {
+    const find = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const [state, log, breaker] = [find("[data-state]"), find("[data-log]"), find<HTMLButtonElement>("[data-break]")];
+    const text: Record<Thing, [string, string]> = {
+      replicas: ["1 replica, as Git says", "3 replicas, and Git says 1"],
+      image: ["The image in its WebApp", "Another image, not the one in its WebApp"],
+      subnet: ["Tags as Terraform wrote them", "Tags nobody wrote down"],
+    };
+    const drifted: Record<Thing, boolean> = { replicas: false, image: false, subnet: false };
+    let cluster: Cluster = Object.fromEntries(WAVES.flat().map((app) => [app, "healthy"]));
+    let broken: string | undefined;
+    let planned = false;
+    let timer = 0;
+
+    const write = (line: string) => {
+      log.prepend(Object.assign(document.createElement("li"), { textContent: line }));
+      while (log.children.length > 5) log.lastElementChild!.remove();
+    };
+    const draw = () => {
+      root.querySelectorAll<HTMLElement>("[data-app]").forEach((el) => {
+        const status = cluster[el.dataset.app!];
+        el.className = `is-${status}`;
+        el.title = status;
+      });
+      const stuck = Object.values(cluster).includes("stuck");
+      state.textContent = settled(cluster)
+        ? "Everything in Git is running."
+        : stuck
+          ? "cert-manager never gets healthy, so no later wave starts. That is on purpose."
+          : "Each wave waits until the one before is healthy.";
+      breaker.textContent = broken ? "Fix cert-manager" : "Break cert-manager";
+      root.querySelectorAll<HTMLElement>("[data-thing]").forEach((row) => {
+        const id = row.dataset.thing as Thing;
+        const { owner, needs } = OWNERS[id];
+        const there = !needs || cluster[needs] === "healthy";
+        row.classList.toggle("is-drift", there && drifted[id]);
+        row.querySelector("[data-now]")!.textContent = there ? `${text[id][Number(drifted[id])]}. Owned by ${owner}.` : "Not in the cluster yet";
+        row.querySelector<HTMLButtonElement>("[data-edit]")!.disabled = !there || drifted[id];
+        const run = row.querySelector("[data-plan]");
+        if (run) run.textContent = planned && drifted[id] ? "Apply it" : "Run a plan";
+      });
+    };
+    const tick = () => {
+      cluster = advance(cluster, broken);
+      draw();
+      if (settled(cluster)) {
+        clearInterval(timer);
+        timer = 0;
+        write("argo cd: all applications healthy and synced");
+      }
+    };
+    const sync = () => {
+      if (!timer) timer = window.setInterval(tick, 600);
+    };
+    const wipe = () => {
+      cluster = empty();
+      drifted.replicas = drifted.image = false;
+      write("you: emptied the cluster");
+      draw();
+      sync();
+    };
+    find("[data-empty]").addEventListener("click", wipe);
+    breaker.addEventListener("click", () => {
+      broken = broken ? undefined : "cert-manager";
+      if (broken) wipe();
+      else {
+        write("you: fixed cert-manager, and the sync goes on");
+        draw();
+        sync();
+      }
+    });
+    root.querySelectorAll<HTMLElement>("[data-thing]").forEach((row) => {
+      const id = row.dataset.thing as Thing;
+      const { owner, heals } = OWNERS[id];
+      const name = row.querySelector("b")!.textContent!;
+      row.querySelector("[data-edit]")!.addEventListener("click", () => {
+        drifted[id] = true;
+        write(`you: changed ${id === "subnet" ? "a subnet" : name} by hand`);
+        draw();
+        if (!heals) {
+          planned = false;
+          setTimeout(() => drifted[id] && !planned && write("nobody noticed: Terraform only looks when somebody runs it"), 1600);
+          return;
+        }
+        setTimeout(() => {
+          if (!drifted[id]) return;
+          drifted[id] = false;
+          write(`${owner.toLowerCase()}: put ${name} back`);
+          draw();
+        }, 1300);
+      });
+      row.querySelector("[data-plan]")?.addEventListener("click", () => {
+        if (planned && drifted[id]) {
+          drifted[id] = planned = false;
+          write("terraform: 1 changed, applied by a person");
+        } else {
+          planned = drifted[id];
+          write(`terraform: ${plan(drifted[id])}`);
+        }
+        draw();
+      });
+    });
+    draw();
+    write("argo cd: all applications healthy and synced");
+  }
+</script>

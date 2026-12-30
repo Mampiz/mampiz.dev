@@ -87,19 +87,19 @@ const bare = (url: string) => url.replace("https://", "");
   dl > div + div { margin-top: 0.3rem; }
   dt { font-weight: 600; }
   @media print {
-    @page { size: A4; margin: 12mm 14mm; }
+    @page { size: A4; margin: 10mm 14mm; }
     /* The night colours must never reach the paper. */
     :global(:root:root[data-theme]) { color-scheme: light; --c-bg: #fff; --c-text: #000; --c-dim: #333; --c-mute: #444; --c-line: #999; }
     :global(body) { background: #fff !important; color: #000 !important; }
     .tools { display: none; }
-    .cv { max-width: none; margin: 0; padding: 0; font-size: 9.6pt; line-height: 1.36; color: #000; }
+    .cv { max-width: none; margin: 0; padding: 0; font-size: 9.6pt; line-height: 1.31; color: #000; }
     /* Tight tracking makes PDF readers join words, so print without it. */
     h1, h2, h3 { letter-spacing: 0; }
     h1 { font-size: 21pt; }
     h2 { font-size: 12pt; margin-bottom: 5pt; padding-bottom: 2pt; border-color: #000; }
     h3 { font-size: 10pt; }
-    section { margin-top: 11pt; }
-    article + article { margin-top: 6pt; }
+    section { margin-top: 8.5pt; }
+    article + article { margin-top: 4pt; }
     .row p { color: #333; }
     article { break-inside: avoid; }
   }

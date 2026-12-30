@@ -79,6 +79,8 @@ const GLORIES: Pt = [4, 3];
 /** Which block belongs to which project, in grid coordinates. */
 export const SITES: Record<string, Pt> = {
   "webapp-operator": [0, 3],
+  "platform-infra": [-2, -1],
+  "inference-platform": [0, -4],
   "idp-backstage": [0, -2],
   "provenance-gate": [2, 3],
   "llm-gateway": [3, 1],
@@ -89,6 +91,10 @@ export const SITES: Record<string, Pt> = {
 export const HOMES: Record<string, string> = {
   // Three equal towers: lose one and it comes back.
   "webapp-operator": "Tres Xemeneies",
+  // The water tank of the Ciutadella: arches that exist to carry what is on top.
+  "platform-infra": "Dipòsit de les Aigües",
+  // Still most of the time, until everybody comes at once.
+  "inference-platform": "Font Màgica",
   // A club, for the backstage.
   "idp-backstage": "Razzmatazz",
   // A gate, with somebody checking who comes in.
@@ -102,6 +108,8 @@ export const HOMES: Record<string, string> = {
 /** The reason, in a line a visitor can read. */
 export const WHY: Record<string, string> = {
   "Tres Xemeneies": "Lose one of the three and it comes back.",
+  "Dipòsit de les Aigües": "Built to carry everything that sits on top.",
+  "Font Màgica": "Off until a crowd arrives, then off again.",
   Razzmatazz: "A club, because the project is a backstage.",
   "Arc de Triomf": "A gate, with somebody checking who comes in.",
   "Calatrava and Collserola towers": "When one goes quiet, the other answers.",
@@ -218,7 +226,9 @@ export const parks = PARKS.map(([u, v]) => ({
 }));
 
 /** Where a project's label is fixed to its building, and how long the pole is. */
-const TOPS: Record<string, [number, number, number, number]> = {
+const TOPS: Record<string, [number, number, number, number, "left"?]> = {
+  "platform-infra": [-0.2, -0.2, 0.42, 20, "left"],
+  "inference-platform": [0, 0, 0.72, 8, "left"],
   "webapp-operator": [0, 0, 0.9, 8],
   "idp-backstage": [-0.3, -0.24, 0.37, 26],
   "provenance-gate": [0, 0, 0.5, 18],
@@ -226,9 +236,9 @@ const TOPS: Record<string, [number, number, number, number]> = {
   birdvision: [0, 0, 0.83, 8],
 };
 export const labelAt = (name: string) => {
-  const [u, v, z, pole] = TOPS[name];
+  const [u, v, z, pole, side] = TOPS[name];
   const [x, y] = project([SITES[name][0] + u, SITES[name][1] + v], z);
-  return { x: r(x), y: r(y), pole };
+  return { x: r(x), y: r(y), pole, side };
 };
 
 export type Spire = { body: string; shade: string; slits: string; bands: string; x: number; top: number; finial: "cross" | "star" | "tip"; group: "back" | "roof" | "front" };

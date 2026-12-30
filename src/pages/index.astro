@@ -13,6 +13,8 @@ import Operator from "../components/demos/Operator.astro";
 import Platform from "../components/demos/Platform.astro";
 import Provenance from "../components/demos/Provenance.astro";
 import Gateway from "../components/demos/Gateway.astro";
+import Ground from "../components/demos/Ground.astro";
+import Serving from "../components/demos/Serving.astro";
 import Birds from "../components/demos/Birds.astro";
 import { person, projects, experience, upstream, teamwork } from "../data/site";
 import { skills } from "../data/cv";
@@ -20,6 +22,8 @@ import { asset } from "../lib/url";
 
 const demo = {
   "webapp-operator": Operator,
+  "platform-infra": Ground,
+  "inference-platform": Serving,
   "idp-backstage": Platform,
   "provenance-gate": Provenance,
   "llm-gateway": Gateway,
@@ -82,7 +86,7 @@ const demo = {
 
     <section id="work" aria-labelledby="work-title">
       <div class="shell pb-14">
-        <h2 id="work-title" class="title">Five projects you can break from here</h2>
+        <h2 id="work-title" class="title">Seven projects you can break from here</h2>
         <p class="mt-5 max-w-[40rem] text-dim">
           Next to each one there is a small working model of the part I found most interesting.
           Press things. The full code is on GitHub.

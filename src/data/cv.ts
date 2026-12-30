@@ -10,7 +10,7 @@ export const tttech = [
 ];
 export const skills = [
   { title: "Languages", items: ["Go", "C", "C++", "Python", "TypeScript", "Bash"] },
-  { title: "Platform", items: ["Kubernetes", "Docker", "Helm", "GitHub Actions", "Prometheus", "Grafana", "Kyverno", "Sigstore", "AWS"] },
+  { title: "Platform", items: ["Kubernetes", "Docker", "Helm", "Argo CD", "GitHub Actions", "Prometheus", "Grafana", "Kyverno", "Sigstore", "AWS"] },
   { title: "Data and APIs", items: ["PostgreSQL", "Redis", "FastAPI", "NGINX"] },
   { title: "Embedded", items: ["AUTOSAR", "Embedded Linux", "PXROS-HR", "CAN", "UDS"] },
   { title: "Learning now", items: toolbox[3].items },
@@ -19,7 +19,9 @@ export const skills = [
 /** One line per project, for a page that has to be read in a minute. */
 export const lines: Record<string, string> = {
   "webapp-operator": "Kubernetes operator in Go. One resource becomes a Deployment, Service, autoscaler and disruption budget, and stays that way. 50 ms p95 to reconcile 250 objects.",
-  "idp-backstage": "Internal developer platform. One Backstage form creates a repository with CI and a running service, and can be safely retried when it half-fails.",
+  "platform-infra": "Terraform and Argo CD for a whole platform: eleven applications from an empty cluster in five minutes or less. Tested on kind in CI, not yet on AWS.",
+  "inference-platform": "Model serving that scales from zero on Kubernetes: 40 requests with nothing running, 40 answered. Mock GPUs and a simulated model.",
+  "idp-backstage": "Internal developer platform. One Backstage form creates a repository with CI and a running service.",
   "provenance-gate": "Admission control that ties a workload to the build that produced it. 0.6 ms p50 with a warm cache, SLSA level 3 builds.",
   "llm-gateway": "Concurrent Go proxy in front of several model providers, with streaming, failover, rate limits, caching and metrics.",
   birdvision: "Final degree project. Detects 101 bird species on images, video and live cameras, 0.910 mAP@0.5 on its own validation split.",

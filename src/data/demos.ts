@@ -9,6 +9,18 @@ export const demos: Record<string, { what: string; lead: string; note: string; w
     note: "The rules and event names match the Go controller. The loop is slowed to about a second here so you can watch it.",
     wrong: { title: "What went wrong", text: "The Helm chart crashed about two minutes after it was installed. It had no permission on disruption budgets, and neither did any chart I had released before it. Version 1.1.2 fixed it.", link: "Read the changelog", url: "https://github.com/Mampiz/webapp-operator/blob/main/CHANGELOG.md" },
   },
+  "platform-infra": {
+    what: "the platform the other projects run on",
+    lead: "Empty the cluster and it fills itself again from Git. Then change three things by hand. Two are repaired in a moment, and the third stays broken until somebody looks.",
+    note: "Same components, waves and owners as the repository. Real waves take minutes. The subnet is the part that has not run for real yet.",
+    wrong: { title: "Where it falls short", text: "It has not run on AWS yet. Everything here was measured on kind, in CI. The AWS side is written and tested against mocked providers, and I expect the first real apply to teach me something.", link: "Read the status", url: "https://github.com/Mampiz/platform-infra#readme" },
+  },
+  "inference-platform": {
+    what: "model serving on Kubernetes",
+    lead: "Nothing is running and nobody is paying. Send 40 requests at once and see what happens to them. Then turn off the queue and try again.",
+    note: "The scaling rules are the ones in the repository, five times faster and simplified: 4 requests per replica, 3 at most, 45 quiet seconds before the last one goes.",
+    wrong: { title: "Where it falls short", text: "The GPUs are mock devices and the model is a simulator. That proves the queue, the scaling and the scheduling. It says nothing about speed, GPU memory or how good an answer is.", link: "Read what is missing", url: "https://github.com/Mampiz/inference-platform/blob/main/docs/CONFORMANCE.md" },
+  },
   "idp-backstage": {
     what: "an internal developer platform",
     lead: "Create a service, then make the cluster refuse it halfway. Send the same request again and it finishes the job without making a second repository.",

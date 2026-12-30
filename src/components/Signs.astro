@@ -14,6 +14,8 @@ const { name } = Astro.props;
 const [u, v] = SITES[name];
 const floors = [0, 1, 2].map((i) => cuboid([u + 0.1, v - 0.02], 0.075, 0.44 + i * 0.075, 0.075));
 const beacons = [spot(name, -0.13, 0.13, 0.85), spot(name, 0.15, -0.15, 0.92)];
+// Five jets, one per place where water comes out.
+const jets = ([[-0.2, 0.05, 0.12, 30], [0.05, -0.2, 0.12, 30], [0, 0, 0.25, 42], [0.2, -0.02, 0.12, 30], [-0.02, 0.2, 0.12, 30]] as const).map(([a, b, z, tall]) => ({ at: spot(name, a, b, z), tall }));
 const [bx, by] = spot(name, 0, 0, 0.42);
 ---
 
@@ -26,6 +28,9 @@ const [bx, by] = spot(name, 0, 0, 0.42);
       <circle class="wave" cx={x} cy={y} r="10" />
       <circle class="lamp" cx={x} cy={y} r="3.500" />
     </g>
+  ))}
+  {name === "inference-platform" && jets.map(({ at: [x, y], tall }, i) => (
+    <path class="jet" style={`--i:${Math.abs(i - 2)}`} d={`M${x} ${y}v${-tall}M${x} ${y - tall}q${tall / 6} ${-tall / 7} ${tall / 4.500} ${tall * 0.5}M${x} ${y - tall}q${-tall / 6} ${-tall / 7} ${-tall / 4.500} ${tall * 0.5}`} />
   ))}
   {name === "birdvision" && (
     <g transform={`translate(${bx} ${by})`}>
@@ -46,6 +51,7 @@ const [bx, by] = spot(name, 0, 0, 0.42);
   .city .bit .r { fill: var(--c-sign-dark); }
   .city .lamp { fill: #ffd21f; stroke: #121212; }
   .city .wave { fill: none; stroke: var(--c-text); stroke-width: 1.8; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .city .jet { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; paint-order: stroke; filter: drop-shadow(0 0 0.8px #121212); transform-box: fill-box; transform-origin: bottom; }
   .city .wing, .city .body { fill: var(--c-bird); stroke: var(--c-bird-line); stroke-width: 1; }
   .city .found { fill: none; stroke: #fff; stroke-width: 1.8; }
   .city .under { stroke: #121212; stroke-width: 4.5; }
@@ -61,6 +67,14 @@ const [bx, by] = spot(name, 0, 0, 0.42);
       0%, 8% { opacity: 0; transform: translateY(-14px); }
       13%, 74% { opacity: 1; transform: none; }
       79%, 100% { opacity: 0; transform: none; }
+    }
+    /* Dry, then the middle one, then all of them, then dry again. */
+    .city .jet { animation: jet 12s infinite backwards; animation-delay: calc(var(--i) * 0.6s); }
+    @keyframes jet {
+      0%, 22% { opacity: 0; transform: scaleY(0); }
+      32%, 74% { opacity: 1; transform: none; }
+      50% { transform: scaleY(0.86); }
+      86%, 100% { opacity: 0; transform: scaleY(0); }
     }
     /* The first one answers, goes dark, and the second takes over. */
     .city .mast { animation: mast 10s infinite; }

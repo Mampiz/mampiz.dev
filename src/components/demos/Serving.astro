@@ -1,0 +1,130 @@
+---
+import { RULES } from "../../lib/demos/serving";
+---
+
+<div class="demo" data-demo="serving">
+  <div class="demo-part">
+    <p class="demo-title">Ask the model something</p>
+    <div class="mt-3 flex flex-wrap gap-2">
+      <button type="button" class="btn btn-primary" data-send="40">Send 40 at once</button>
+      <button type="button" class="btn" data-send="1">Send one</button>
+    </div>
+    <label class="check mt-3"><input type="checkbox" checked data-router /> Hold the requests while no replica is running</label>
+  </div>
+  <div class="demo-part">
+    <p class="demo-title">GPUs</p>
+    <div class="gpus">
+      {Array.from({ length: RULES.max }, () => <div class="gpu" data-gpu><i /><p><b data-name>Free</b><small data-doing>nobody pays for it</small></p></div>)}
+    </div>
+    <p class="mt-4 min-h-[3em] text-dim" data-state aria-live="polite"></p>
+  </div>
+  <div class="demo-part">
+    <p class="demo-title">Requests</p>
+    <p class="sr-only" data-spoken aria-live="polite"></p>
+    <div class="crowd" data-crowd aria-hidden="true"></div>
+    <dl class="tally">
+      <div><dt>Waiting</dt><dd data-count="held">0</dd></div>
+      <div><dt>Being answered</dt><dd data-count="running">0</dd></div>
+      <div><dt>Answered</dt><dd data-count="answered">0</dd></div>
+      <div><dt>Lost</dt><dd data-count="lost">0</dd></div>
+    </dl>
+  </div>
+</div>
+
+<style is:global>
+  .gpus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.8rem; }
+  .gpu { position: relative; overflow: hidden; min-height: 6rem; padding: 0.7rem; border: 1.5px dashed var(--c-mute); border-radius: 5px; color: var(--c-mute); }
+  .gpu p { position: relative; }
+  .gpu b { display: block; font-weight: 650; }
+  .gpu small { display: block; font-size: 0.8438rem; line-height: 1.35; }
+  .gpu i { position: absolute; inset: 0; transform-origin: bottom; transform: scaleY(var(--full, 0)); background: var(--c-accent-soft); }
+  .gpu.is-loading, .gpu.is-ready { border: 1.5px solid var(--c-text); color: var(--c-text); }
+  .gpu.is-busy { background: var(--c-accent); color: var(--c-accent-ink); }
+  .gpu.is-busy i { display: none; }
+  .crowd { display: flex; flex-wrap: wrap; gap: 4px; min-height: 2.4rem; margin-top: 0.8rem; align-content: start; }
+  .crowd i { width: 0.8rem; height: 0.8rem; border: 1.5px solid var(--c-text); border-radius: 3px; }
+  .crowd .running { background: var(--c-accent); }
+  .crowd .answered { background: var(--c-text); }
+  .crowd .lost { border-color: var(--c-bad); background: linear-gradient(45deg, transparent 42%, var(--c-bad) 42% 58%, transparent 58%); }
+  .tally { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 0.5rem 1rem; margin-top: 0.8rem; font-variant-numeric: tabular-nums; }
+  .tally dt { font-size: 0.875rem; color: var(--c-mute); }
+  .tally dd { font-weight: 650; font-size: 1.125rem; }
+</style>
+
+<script>
+  import { RULES, Serving } from "../../lib/demos/serving";
+
+  const root = document.querySelector<HTMLElement>('[data-demo="serving"]');
+  if (root) {
+    /** One second here is five in the cluster. */
+    const SPEED = 5;
+    const find = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const router = find<HTMLInputElement>("[data-router]");
+    const [state, crowd, spoken] = [find("[data-state]"), find("[data-crowd]"), find("[data-spoken]")];
+    const gpus = [...root.querySelectorAll<HTMLElement>("[data-gpu]")];
+    let model = new Serving();
+    let timer = 0;
+    let last = 0;
+
+    const set = (el: Element, value: string) => {
+      if (el.textContent !== value) el.textContent = value;
+    };
+    const story = () => {
+      const waited = model.first === null ? "" : ` The first one waited ${Math.round(model.first)} s.`;
+      if (!model.replicas.length) {
+        if (model.held) return "Nothing is running, so the router holds them. The queue is what wakes the first GPU.";
+        if (model.lost) return "Nobody was there to take them. And since nothing waits in a queue, nothing wakes up either.";
+        return model.answered ? `Back to zero, with ${model.answered} answered and none lost.` : "Zero replicas and zero GPUs in use. This is the normal state.";
+      }
+      if (!model.ready) return `The first replica is loading the model, ${RULES.load} seconds of it.`;
+      if (model.held || model.running) return `${model.ready} of ${RULES.max} GPUs answering, two requests each.${waited}`;
+      return `All quiet.${waited} The last GPU goes back in ${Math.ceil(model.letsGoIn ?? 0)} s.`;
+    };
+    const draw = () => {
+      gpus.forEach((el, i) => {
+        const replica = model.replicas[i];
+        const loading = !!replica && replica.readyAt > model.now;
+        const busy = !!replica && replica.running.length > 0;
+        el.className = `gpu${replica ? (loading ? " is-loading" : " is-ready") : ""}${busy ? " is-busy" : ""}`;
+        el.style.setProperty("--full", loading ? String(1 - (replica.readyAt - model.now) / RULES.load) : "0");
+        set(el.querySelector("[data-name]")!, !replica ? "Free" : loading ? "Loading" : busy ? "Working" : "Idle");
+        set(el.querySelector("[data-doing]")!, !replica ? "nobody pays for it" : loading ? "claimed by a new replica" : busy ? `${replica.running.length} of ${RULES.batch} at a time` : "waiting for more");
+      });
+      const counts = { answered: model.answered, running: model.running, held: model.held, lost: model.lost };
+      for (const [key, n] of Object.entries(counts)) set(find(`[data-count="${key}"]`), String(n));
+      const marks = Object.entries(counts).flatMap(([key, n]) => Array<string>(n).fill(key));
+      while (crowd.children.length > marks.length) crowd.lastElementChild!.remove();
+      while (crowd.children.length < marks.length) crowd.append(document.createElement("i"));
+      marks.forEach((name, i) => crowd.children[i].className !== name && (crowd.children[i].className = name));
+      const line = story();
+      set(state, line);
+    };
+    const tick = () => {
+      const now = performance.now();
+      // A tab left in the background picks up where it was.
+      model.step(Math.min(0.5, (now - last) / 1000) * SPEED);
+      last = now;
+      draw();
+      if (!model.replicas.length && !model.held) {
+        clearInterval(timer);
+        timer = 0;
+        set(spoken, `${model.answered} answered, ${model.lost} lost.`);
+      }
+    };
+    root.querySelectorAll<HTMLButtonElement>("[data-send]").forEach((button) =>
+      button.addEventListener("click", () => {
+        const count = Number(button.dataset.send);
+        // Keep the row of requests readable: a new round starts a new count.
+        if (!model.replicas.length && !model.held && (count > 1 || model.answered + model.lost > 40)) model = new Serving();
+        if (model.answered + model.lost + model.held + model.running + count > 120) return;
+        model.send(count, router.checked);
+        draw();
+        if (!timer) {
+          last = performance.now();
+          timer = window.setInterval(tick, 100);
+        }
+      }),
+    );
+    draw();
+  }
+</script>
