@@ -1,8 +1,12 @@
 ---
+import Bill from "../games/Bill.astro";
 import { RULES } from "../../lib/demos/serving";
 ---
 
 <div class="demo" data-demo="serving">
+  <Bill />
+  <details class="hood">
+    <summary>For Kubernetes people: the full controls</summary>
   <div class="demo-part">
     <p class="demo-title">Ask the model something</p>
     <div class="mt-3 flex flex-wrap gap-2">
@@ -32,6 +36,7 @@ import { RULES } from "../../lib/demos/serving";
       <div><dt>Lost</dt><dd data-count="lost">0</dd></div>
     </dl>
   </div>
+  </details>
 </div>
 
 <style is:global>

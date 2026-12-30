@@ -1,8 +1,11 @@
 ---
-import Pod from "./Pod.astro";
+import Shop from "../games/Shop.astro";
 ---
 
 <div class="demo" data-demo="operator">
+  <Shop />
+  <details class="hood">
+    <summary>For Kubernetes people: the full controls</summary>
   <div class="demo-part">
     <p class="demo-title">What you ask for</p>
     <div class="mt-3 grid grid-cols-2 gap-4">
@@ -13,47 +16,16 @@ import Pod from "./Pod.astro";
   </div>
   <div class="demo-part">
     <p class="demo-title">What is in the cluster</p>
-    <p class="text-sm text-mute">Each block is a running replica. Click one to knock it down.</p>
-    <div class="pods mt-3" data-pods></div>
-    <template data-pod>
-      <button type="button" class="pod" aria-label="Knock down this replica">
-        <Pod />
-      </button>
-    </template>
-    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <button type="button" class="btn btn-small btn-primary" data-monkey>Release the chaos monkey</button>
-      <p class="min-h-[2.9em] flex-1 basis-[14rem] content-center text-dim" data-score aria-live="polite">It breaks things for 12 seconds, as fast as it can.</p>
-    </div>
     <ul class="mt-2 divide-y" data-children></ul>
   </div>
   <div class="demo-part">
     <p class="demo-title mb-2">Events, newest first</p>
     <ol class="demo-log" data-log aria-live="polite"></ol>
   </div>
+  </details>
 </div>
 
 <style is:global>
-  .pods { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: 0.2rem; min-height: 4.4rem; align-content: start; }
-  .pod { display: block; border-radius: 5px; }
-  .pod svg { display: block; width: 100%; max-width: 5.4rem; }
-  .pod path { stroke: var(--c-draw); stroke-width: 2; stroke-linejoin: round; }
-  .pod .roof { fill: var(--c-accent); }
-  .pod .left { fill: var(--c-accent-lit); }
-  .pod .front { fill: var(--c-accent-deep); }
-  .pod .right, .pod .yard { fill: var(--c-accent-dark); }
-  .pod .garden { fill: var(--c-garden); }
-  .pod:hover .roof { fill: var(--c-accent-soft); }
-  .pod.is-extra .roof { fill: var(--c-roof); }
-  .pod.is-extra .left { fill: var(--c-lit); }
-  .pod.is-extra .front { fill: var(--c-wall); }
-  .pod.is-extra .right, .pod.is-extra .yard { fill: var(--c-shadow); }
-  .pod.is-gone { pointer-events: none; }
-  .pod.is-gone path { fill: transparent; stroke: var(--c-accent-deep); stroke-dasharray: 6 6; }
-  .pod.is-gone .left, .pod.is-gone .front, .pod.is-gone .right, .pod.is-gone .yard, .pod.is-gone .garden { opacity: 0; }
-  @media (prefers-reduced-motion: no-preference) {
-    .pod:not(.is-gone) svg { animation: pod-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
-    @keyframes pod-in { from { opacity: 0; transform: translateY(10px); } }
-  }
   [data-demo="operator"] .child { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; min-height: 3.6rem; padding-block: 0.5rem; }
   [data-demo="operator"] .child > span { flex: 1 1 11rem; }
   @media (max-width: 479px) { [data-demo="operator"] .child > span { flex-basis: 100%; } }
@@ -134,33 +106,8 @@ import Pod from "./Pod.astro";
       return { li, row, edit, remove, small: li.querySelector("small")! };
     });
 
-    const pods = find("[data-pods]");
-    const podTemplate = root.querySelector<HTMLTemplateElement>("[data-pod]")!;
-    const kill = (pod: HTMLButtonElement, who: string) => {
-      if (pod.classList.contains("is-gone")) return;
-      pod.classList.add("is-gone");
-      write(`${who}: deleted a pod`);
-      setTimeout(() => {
-        if (!pod.isConnected) return;
-        pod.classList.remove("is-gone");
-        write("SuccessfulCreate: the Deployment replaced the pod");
-      }, 1100);
-    };
-    const drawPods = () => {
-      const count = cluster.deployment?.replicas ?? 0;
-      while (pods.children.length > count) pods.lastElementChild!.remove();
-      while (pods.children.length < count) {
-        const pod = podTemplate.content.firstElementChild!.cloneNode(true) as HTMLButtonElement;
-        // Pods belong to the Deployment, so Kubernetes itself replaces them.
-        pod.addEventListener("click", () => kill(pod, "you"));
-        pods.append(pod);
-      }
-      [...pods.children].forEach((pod, i) => pod.classList.toggle("is-extra", !last.autoscaling && i >= last.replicas));
-    };
-
     const draw = () => {
       spec();
-      drawPods();
       for (const { li, row, edit, remove, small } of views) {
         const text = row.text();
         li.hidden = row.kind === "hpa" && !last.autoscaling && !cluster.hpa;
@@ -183,52 +130,6 @@ import Pod from "./Pod.astro";
       if (!queued) queued = window.setTimeout(run, 1100);
     };
     const touched = (line: string) => { write(line); queue(); };
-    const monkey = find<HTMLButtonElement>("[data-monkey]");
-    const score = find("[data-score]");
-    monkey.addEventListener("click", () => {
-      if (monkey.disabled) return;
-      monkey.disabled = true;
-      const until = performance.now() + 12000;
-      let broke = 0;
-      let lowest = Infinity;
-      const up = () => [...pods.children].filter((p) => !p.classList.contains("is-gone")) as HTMLButtonElement[];
-      const say = (left: number) => (score.textContent = `${left} s left. ${broke} broken so far, ${up().length} of ${pods.children.length} replicas up.`);
-      const watch = setInterval(() => (lowest = Math.min(lowest, up().length)), 50);
-      const hit = () => {
-        const left = Math.ceil((until - performance.now()) / 1000);
-        if (left <= 0) {
-          // Give the operator the same second it always has, then count.
-          setTimeout(() => {
-            clearInterval(watch);
-            monkey.disabled = false;
-            monkey.textContent = "Release it again";
-            const whole = views.every(({ row }) => (row.kind === "hpa" && !last.autoscaling) || (row.text() && !row.drift())) && up().length === pods.children.length;
-            score.textContent = `${broke} things broken, ${whole ? "all of them repaired" : "still repairing"}. ${lowest ? `Never fewer than ${lowest} ${lowest === 1 ? "replica" : "replicas"} up.` : "For a moment nothing was up. Ask for more replicas and try again."}`;
-          }, 2600);
-          score.textContent = "Time. Counting the damage.";
-          return;
-        }
-        const targets = up();
-        const others = views.filter(({ row }) => row.kind !== "deployment" && row.text() && !row.drift());
-        if (targets.length && (Math.random() < 0.65 || !others.length)) {
-          kill(targets[Math.floor(Math.random() * targets.length)], "monkey");
-          broke += 1;
-        } else if (others.length) {
-          const { row } = others[Math.floor(Math.random() * others.length)];
-          if (Math.random() < 0.5) {
-            row.change();
-            touched(`monkey: edited the ${row.name}`);
-          } else {
-            delete cluster[row.kind];
-            touched(`monkey: deleted the ${row.name}`);
-          }
-          broke += 1;
-        }
-        say(left);
-        setTimeout(hit, 350 + Math.random() * 350);
-      };
-      hit();
-    });
     [replicas, port, auto].forEach((el) => el.addEventListener("input", queue));
     run();
   }

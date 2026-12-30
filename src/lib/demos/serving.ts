@@ -7,6 +7,10 @@
  */
 export const RULES = { poll: 5, perReplica: 4, max: 3, cooldown: 45, settle: 30, load: 10, batch: 2, answer: 4.8 };
 
+/** One day at the counter in the game: when people come, and how many. */
+export const DAY = 165;
+export const BURSTS = [{ at: 8, count: 14 }, { at: 105, count: 10 }];
+
 export type Replica = { readyAt: number; running: number[] };
 
 export class Serving {
@@ -19,6 +23,10 @@ export class Serving {
   replicas: Replica[] = [];
   /** What the bill would count: GPUs held, times seconds. */
   gpuSeconds = 0;
+  /** Seconds spent in the queue, added up over everybody. */
+  waited = 0;
+  /** False when a person turns the GPUs on and off instead of the autoscaler. */
+  auto = true;
   private asked = 0;
   private nextPoll = RULES.poll;
   private busyAt = 0;
@@ -51,11 +59,22 @@ export class Serving {
       const before = this.now;
       this.now = Math.min(end, this.now + 0.1);
       this.gpuSeconds += this.replicas.length * (this.now - before);
+      this.waited += this.held * (this.now - before);
       this.serve();
       if (this.now >= this.nextPoll) {
         this.nextPoll += RULES.poll;
-        this.scale();
+        if (this.auto) this.scale();
       }
+    }
+  }
+
+  /** A person flips one switch. Whatever that GPU was answering goes back to the queue. */
+  turn(i: number) {
+    const replica = this.replicas[i];
+    if (!replica) this.replicas.push({ readyAt: this.now + RULES.load, running: [] });
+    else {
+      this.held += replica.running.length;
+      this.replicas.splice(i, 1);
     }
   }
 

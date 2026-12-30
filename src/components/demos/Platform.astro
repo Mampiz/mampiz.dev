@@ -1,9 +1,13 @@
 ---
+import Desks from "../games/Desks.astro";
 import Pod from "./Pod.astro";
 const stops = ["Your form", "GitHub", "The cluster", "The catalog"];
 ---
 
 <form class="demo" data-demo="platform" novalidate>
+  <Desks />
+  <details class="hood">
+    <summary>For Kubernetes people: the full controls</summary>
   <div class="demo-part grid gap-4">
     <div class="grid gap-4 sm:grid-cols-2">
       <label class="field content-start">
@@ -34,9 +38,26 @@ const stops = ["Your form", "GitHub", "The cluster", "The catalog"];
     <div class="street mt-2" data-street></div>
     <template data-block><button type="button" class="pod"><Pod /><small></small></button></template>
   </div>
+  </details>
 </form>
 
 <style is:global>
+  .pod { display: block; border-radius: 5px; }
+  .pod svg { display: block; width: 100%; max-width: 5.4rem; }
+  .pod path { stroke: var(--c-draw); stroke-width: 2; stroke-linejoin: round; }
+  .pod .roof { fill: var(--c-accent); }
+  .pod .left { fill: var(--c-accent-lit); }
+  .pod .front { fill: var(--c-accent-deep); }
+  .pod .right, .pod .yard { fill: var(--c-accent-dark); }
+  .pod .garden { fill: var(--c-garden); }
+  .pod:hover .roof { fill: var(--c-accent-soft); }
+  .pod.is-gone { pointer-events: none; }
+  .pod.is-gone path { fill: transparent; stroke: var(--c-accent-deep); stroke-dasharray: 6 6; }
+  .pod.is-gone .left, .pod.is-gone .front, .pod.is-gone .right, .pod.is-gone .yard, .pod.is-gone .garden { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .pod:not(.is-gone) svg { animation: pod-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+    @keyframes pod-in { from { opacity: 0; transform: translateY(10px); } }
+  }
   .line { display: grid; grid-template-columns: repeat(4, 1fr); }
   .line li { position: relative; display: grid; justify-items: center; gap: 0.4rem; text-align: center; font-size: 0.875rem; line-height: 1.2; }
   .line li + li::before { content: ""; position: absolute; top: 0.72rem; right: 50%; width: 100%; border-top: 3px dashed var(--c-line); }

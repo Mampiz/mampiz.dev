@@ -1,0 +1,137 @@
+---
+import Game from "./Game.astro";
+const desks = ["Cluster", "Health check", "Repository", "Catalog", "Container", "Build robot"];
+---
+
+<Game id="desks" title="Your first day at a new job" text="You wrote a small program and want it online. In this company that means visiting six desks. Read what you need, then click the right desk." go="Start the paperwork">
+  <p class="need" data-d-need>Your ticket will appear here.</p>
+  <div class="desks">
+    {desks.map((d) => <button type="button" data-desk={d}><b>{d}</b><i aria-hidden="true"></i></button>)}
+  </div>
+</Game>
+
+<style is:global>
+  .need { display: grid; align-content: center; min-height: 4rem; padding: 0.6rem 1rem; border: 1.5px dashed var(--c-text); border-radius: 4px; background: var(--c-accent-soft); font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+  .desks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.9rem; }
+  .desks button { display: grid; align-content: space-between; justify-items: center; gap: 0.5rem; min-height: 5.2rem; padding: 0.7rem 0.4rem; border: 1.5px solid var(--c-text); border-bottom-width: 7px; border-radius: 5px; background: var(--c-surface); touch-action: manipulation; }
+  .desks button:hover { background: var(--c-surface-2); }
+  .desks b { font-weight: 650; line-height: 1.15; }
+  .desks i { width: 1.9rem; height: 1.9rem; border: 1.5px dashed var(--c-mute); border-radius: 50%; }
+  .desks .is-done { background: var(--c-accent); color: var(--c-accent-ink); }
+  .desks .is-done i { border: 2.5px solid var(--c-accent-ink); background: linear-gradient(45deg, transparent 0) center/0; }
+  .desks .is-done i::after { content: ""; display: block; width: 0.5rem; height: 0.85rem; margin: 0.22rem auto; border: solid var(--c-accent-ink); border-width: 0 3px 3px 0; transform: rotate(42deg); }
+  .desks .is-wrong { border-color: var(--c-bad); color: var(--c-bad); }
+  .desks .is-wrong i { border: 2px solid var(--c-bad); background: linear-gradient(45deg, transparent 45%, var(--c-bad) 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, var(--c-bad) 45% 55%, transparent 55%); }
+  @media (max-width: 479px) { .desks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .desks .is-done i { animation: stamp 0.25s ease-out; }
+    .desks .is-wrong { animation: shake 0.35s; }
+    @keyframes stamp { from { transform: scale(2.2); opacity: 0; } }
+  }
+</style>
+
+<script>
+  import { secs, stage } from "./stage";
+  import { shuffled } from "../../lib/demos/tower";
+  import { scaffold, type World } from "../../lib/demos/scaffold";
+
+  const game = stage("desks");
+  if (game) {
+    /** In the order the platform does them: the repository and what is in it, the cluster, the catalog. */
+    const errands = [
+      { desk: "Repository", need: "I need a place to keep my code.", does: "keeps code" },
+      { desk: "Health check", need: "I need a way to ask my program: are you alive?", does: "asks a program whether it is alive" },
+      { desk: "Container", need: "I need to pack my program so it runs on any machine.", does: "packs a program so it runs anywhere" },
+      { desk: "Build robot", need: "I need every change packed and published without me.", does: "packs and publishes every change" },
+      { desk: "Cluster", need: "I need machines that run it.", does: "runs programs" },
+      { desk: "Catalog", need: "I need my colleagues to know it exists.", does: "lists what the company has" },
+    ];
+    const need = game.find("[data-d-need]");
+    const box = game.find(".desks");
+    const desks = [...box.querySelectorAll<HTMLButtonElement>("[data-desk]")];
+    const desk = (name: string) => desks.find((d) => d.dataset.desk === name)!;
+    const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+    let at = -1;
+    let wrong = 0;
+    let began = 0;
+    let you = 0;
+    let world: World = { repos: new Map(), apps: new Map() };
+
+    const clean = () => desks.forEach((d) => d.classList.remove("is-done", "is-wrong"));
+    /** One form, sent to the real provisioning rules. */
+    const send = async (up: boolean) => {
+      const out = scaffold({ name: "my-first-service", image: "nginx:1.27-alpine" }, world, up);
+      for (const { desk: name } of errands) {
+        const el = desk(name);
+        if (el.classList.contains("is-done")) continue;
+        el.classList.remove("is-wrong");
+        if (name === "Cluster" && !up) {
+          el.classList.add("is-wrong");
+          break;
+        }
+        el.classList.add("is-done");
+        await wait(240);
+      }
+      return out;
+    };
+    const form = async () => {
+      game.then(null);
+      clean();
+      world = { repos: new Map(), apps: new Map() };
+      game.say("Now idp-backstage does it", "One form, one name. The platform visits the desks.");
+      need.textContent = "Name of the service: my-first-service";
+      await send(true);
+      game.compare([{ name: "You", value: errands.length + wrong, text: `${errands.length + wrong} clicks, ${secs(you)}` }, { name: "idp-backstage", value: 1, text: "1 click" }]);
+      game.say("That is an internal developer platform", "Somebody who knows the six desks writes it down once. After that, nobody else has to. But what if it breaks halfway?");
+      game.then("Cut the cable halfway", cut);
+    };
+    const cut = async () => {
+      game.then(null);
+      clean();
+      world = { repos: new Map(), apps: new Map() };
+      need.textContent = "Name of the service: my-first-service";
+      await send(false);
+      game.say("It broke halfway, and says so", "Four desks are done and the cluster does not answer. It throws nothing away, because deleting somebody's code is worse than waiting.");
+      game.then("Send the same form again", async () => {
+        game.then(null);
+        const out = await send(true);
+        game.say("Finished, with nothing done twice", `${out.lines[0]}. So whatever happens, the instruction is always the same: send it again.`);
+        game.then("Play again", start);
+      });
+    };
+    const ask = () => {
+      need.textContent = errands[at].need;
+      game.say(`Desk ${at + 1} of ${errands.length}`, "Which desk does this?");
+    };
+    const start = () => {
+      clean();
+      game.compare([]);
+      box.append(...shuffled(desks, Math.random));
+      at = wrong = 0;
+      began = performance.now();
+      game.then(null);
+      ask();
+    };
+    desks.forEach((el) =>
+      el.addEventListener("click", () => {
+        if (at < 0 || el.classList.contains("is-done")) return;
+        const { desk: right } = errands[at];
+        if (el.dataset.desk !== right) {
+          wrong += 1;
+          el.classList.add("is-wrong");
+          setTimeout(() => el.classList.remove("is-wrong"), 700);
+          return game.say("Wrong desk", `This one ${errands.find((e) => e.desk === el.dataset.desk)!.does}. Try another.`);
+        }
+        el.classList.add("is-done");
+        at += 1;
+        if (at < errands.length) return ask();
+        at = -1;
+        you = performance.now() - began;
+        need.textContent = "All stamped. Your program is online.";
+        game.say("Done, once", `Six desks, ${wrong} wrong. The next person starts from zero, and so does your next program.`);
+        game.then("Use the form instead", form);
+      }),
+    );
+    game.then("Start the paperwork", start);
+  }
+</script>

@@ -1,4 +1,5 @@
 ---
+import Tower from "../games/Tower.astro";
 import { OWNERS, WAVES } from "../../lib/demos/waves";
 const things = [
   { id: "replicas", name: "status-api", edit: "Scale it to 3" },
@@ -8,6 +9,9 @@ const things = [
 ---
 
 <div class="demo" data-demo="ground">
+  <Tower />
+  <details class="hood">
+    <summary>For Kubernetes people: the full controls</summary>
   <div class="demo-part">
     <p class="demo-title">Each floor stands on the one below</p>
     <p class="text-sm text-mute">Click any piece to break it, and again to fix it.</p>
@@ -36,6 +40,7 @@ const things = [
     <p class="demo-title mb-2 mt-4">What happened, newest first</p>
     <ol class="demo-log" data-log aria-live="polite"></ol>
   </div>
+  </details>
 </div>
 
 <style is:global>

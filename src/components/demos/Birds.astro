@@ -12,8 +12,20 @@ import { clips } from "../../data/birds";
   </div>
   <div class="demo-part flex flex-wrap items-center gap-x-4 gap-y-2">
     <button type="button" class="btn btn-primary" data-dare>Beat the model</button>
-    <p class="min-h-[2.9em] flex-1 basis-[14rem] content-center text-dim" data-dare-says aria-live="polite">For 16 frames the model loses a bird that is right there. Can you find it?</p>
+    <p class="min-h-[2.9em] flex-1 basis-[14rem] content-center text-dim" data-dare-says aria-live="polite">There are two birds here, and for 16 frames the model only sees one. Can you find the other?</p>
   </div>
+  <div class="demo-part">
+    <p class="game-title">How sure must it be before you believe it?</p>
+    <p class="mb-4 mt-1 text-dim">Each dot is a moment when the model recognised a bird. Drag to ignore the ones it was unsure about.</p>
+    <div>
+      <label class="field"><span>Believe it from <output class="font-semibold" data-conf-out>25%</output> sure</span>
+        <input type="range" min="0.25" max="0.95" step="0.01" value="0.25" data-conf /></label>
+      <div class="mt-3 grid gap-3" data-species></div>
+    </div>
+    <p class="mt-4 min-h-[2.9em] font-semibold" data-lesson aria-live="polite"></p>
+  </div>
+  <details class="hood">
+    <summary>More: another clip, your own video and the job queue</summary>
   <div class="demo-part grid gap-5">
     <fieldset>
       <legend class="sr-only">Clip</legend>
@@ -27,11 +39,6 @@ import { clips } from "../../data/birds";
         ))}
       </div>
     </fieldset>
-    <div>
-      <label class="field"><span>Minimum confidence: <output class="font-semibold" data-conf-out>25%</output></span>
-        <input type="range" min="0.25" max="0.95" step="0.01" value="0.25" data-conf /></label>
-      <div class="mt-3 grid gap-3" data-species></div>
-    </div>
     <div class="flex flex-wrap items-end gap-3">
       <label class="field min-w-[12rem] flex-1">
         Run the model on
@@ -47,6 +54,7 @@ import { clips } from "../../data/birds";
     <p class="demo-title mb-2 mt-4">Finished jobs, newest first</p>
     <ol class="demo-log !min-h-[4.8rem]" data-log><li>None yet</li></ol>
   </div>
+  </details>
 </div>
 
 <style is:global>
@@ -100,6 +108,7 @@ import { clips } from "../../data/birds";
     };
 
     const drawSpecies = () => {
+      lesson();
       const floor = Math.round(Number(conf.value) * 100);
       el("[data-conf-out]").textContent = `${floor}%`;
       const clip = clips.find((c) => c.id === current);
@@ -122,9 +131,25 @@ import { clips } from "../../data/birds";
           axis.append(line);
           const kept = s.seen.filter((n) => n >= floor).length;
           return make("div", { className: "sight" }, make("b", { className: "font-semibold", textContent: s.name }), axis,
-            make("small", { textContent: kept ? `${kept} of ${s.seen.length} readings kept` : "Not reported at this confidence" }));
+            make("small", { textContent: kept ? `${kept} of ${s.seen.length} moments kept` : "This bird was never here, as far as you know" }));
         }),
       );
+    };
+
+    const lesson = () => {
+      const floor = Math.round(Number(conf.value) * 100);
+      const seen = clips.find((c) => c.id === current)?.species ?? [];
+      const lost = seen.reduce((n, s) => n + s.seen.filter((x) => x < floor).length, 0);
+      const gone = seen.filter((s) => s.seen.every((x) => x < floor));
+      el("[data-lesson]").textContent = !seen.length
+        ? ""
+        : gone.length === seen.length
+          ? "Too strict. There were birds, and your report is empty."
+          : gone.length
+            ? `Too strict. The ${gone[0].name.toLowerCase()} was real, and you have erased it.`
+            : lost
+              ? `${lost} real ${lost === 1 ? "sighting" : "sightings"} thrown away. Both birds are still in the report.`.replace("Both birds are", seen.length > 1 ? "Both birds are" : "The bird is")
+              : "You believe everything. Fine here, but on another video it would let mistakes in.";
     };
 
     const source = () => (current === "own" ? own!.url : `${root.dataset.media}bird-${current}.mp4`);

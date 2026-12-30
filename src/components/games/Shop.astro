@@ -1,0 +1,129 @@
+---
+import Game from "./Game.astro";
+---
+
+<Game id="shop" title="Keep the shop open" text="You run three identical shops, so that one can fail. Things will break. Click whatever is broken to fix it. It lasts 15 seconds." go="Start my shift">
+  <div class="shops">
+    {[1, 2, 3].map((n) => (
+      <button type="button" class="shop" data-thing aria-label={`Shop ${n}, open`}>
+        <svg viewBox="0 0 120 112" aria-hidden="true">
+          <path class="wall" d="M12 34H108V106H12z" />
+          <path class="glass" d="M20 52H66V92H20z" /><path class="goods" d="M27 92V78h9v14M41 92V70h9v22" />
+          <path class="entry" d="M76 52H100V106H76z" /><circle class="knob" cx="81" cy="80" r="2" />
+          <path class="shut" d="M15 46H105V106H15zM15 58H105M15 70H105M15 82H105M15 94H105" />
+          <path class="awning" d="M14 14H106L114 40H6z" /><path class="stripe" d="M32 14H50L49 40H27zM69 14H87L93 40H71z" />
+        </svg>
+        <span>Open</span>
+      </button>
+    ))}
+    <button type="button" class="shop post-sign" data-thing aria-label="Street sign, right">
+      <svg viewBox="0 0 120 112" aria-hidden="true"><path class="pole" d="M60 14V106M44 106H76" /><g class="board"><path class="plate" d="M22 24H82L100 39L82 54H22z" /><text x="54" y="45">Shop</text></g></svg>
+      <span>Points here</span>
+    </button>
+  </div>
+</Game>
+
+<style is:global>
+  .shops { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+  .shop { display: grid; gap: 0.3rem; justify-items: center; padding: 0.4rem 0.2rem; border-radius: 5px; font-size: 0.875rem; font-weight: 600; touch-action: manipulation; }
+  .shop:hover { background: var(--c-surface-2); }
+  .shop svg { display: block; width: 100%; overflow: visible; }
+  .shop path, .shop circle { stroke: var(--c-text); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; fill: var(--c-surface); }
+  .shop .glass { fill: var(--c-accent-soft); }
+  .shop .goods { fill: var(--c-accent); }
+  .shop .entry { fill: var(--c-text); }
+  .shop .knob { fill: var(--c-accent); stroke: none; }
+  .shop .awning { fill: var(--c-accent); }
+  .shop .stripe { stroke: none; fill: var(--c-text); }
+  .shop .shut { opacity: 0; fill: var(--c-surface-2); }
+  .shop .plate { fill: var(--c-accent); }
+  .shop text { font: 700 19px var(--font-sans); text-anchor: middle; fill: var(--c-accent-ink); }
+  .shop .board { transform-origin: 60px 39px; }
+  .shop.is-broken { color: var(--c-bad); background: var(--c-surface-2); outline: 2.5px solid var(--c-bad); outline-offset: -2px; }
+  .shop.is-broken .shut { opacity: 1; stroke: var(--c-bad); }
+  .shop.is-broken .awning { fill: var(--c-surface-2); }
+  .shop.is-broken .board { transform: rotate(160deg); }
+  .shop.is-broken .plate { fill: var(--c-surface); stroke: var(--c-bad); }
+  .shop.is-broken text { fill: var(--c-bad); }
+  @media (max-width: 479px) { .shops { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 17rem; margin-inline: auto; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .shop .board { transition: transform 0.25s cubic-bezier(0.3, 0, 0.3, 1.6); }
+    .shop.is-fixed svg { animation: hop 0.3s; }
+    @keyframes hop { 40% { transform: translateY(-7px); } }
+  }
+</style>
+
+<script>
+  import { secs, stage } from "./stage";
+  import { faults, Shift, SHIFT, type Fault } from "../../lib/demos/shift";
+
+  const game = stage("shop");
+  if (game) {
+    const things = [...game.root.querySelectorAll<HTMLButtonElement>("[data-thing]")];
+    const words = (i: number, bad: boolean) => (i < 3 ? (bad ? "Closed" : "Open") : bad ? "Wrong way" : "Points here");
+    const down = new Set<number>();
+    let shift: Shift | null = null;
+    let mine = true;
+    let free = false;
+
+    const show = (i: number, bad: boolean) => {
+      if (down.has(i) === bad) return;
+      if (bad) down.add(i);
+      else down.delete(i);
+      things[i].classList.toggle("is-broken", bad);
+      things[i].classList.toggle("is-fixed", !bad);
+      things[i].querySelector("span")!.textContent = words(i, bad);
+      things[i].setAttribute("aria-label", `${i < 3 ? `Shop ${i + 1}` : "Street sign"}, ${words(i, bad).toLowerCase()}`);
+    };
+    const play = (plan: Fault[], auto: boolean, done: (good: number) => void) => {
+      const run = new Shift(plan, auto);
+      shift = run;
+      mine = !auto;
+      free = false;
+      game.then(null);
+      let last = performance.now();
+      const timer = setInterval(() => {
+        const now = performance.now();
+        run.step(now - last);
+        last = now;
+        things.forEach((_, i) => show(i, !run.over && run.broken.has(i)));
+        const left = Math.ceil((SHIFT - run.now) / 1000);
+        game.say(auto ? "Now webapp-operator does it" : "Keep the shop open", auto ? `Hands off. The same things break at the same moments. ${left} s left.` : `Fix whatever turns red. ${left} s left.`);
+        if (!run.over) return;
+        clearInterval(timer);
+        shift = null;
+        done(run.good);
+      }, 40);
+    };
+    things.forEach((el, i) =>
+      el.addEventListener("click", () => {
+        if (shift && mine) {
+          shift.broken.delete(i);
+          show(i, false);
+        } else if (free && !down.has(i)) {
+          show(i, true);
+          setTimeout(() => !shift && show(i, false), 800);
+        }
+      }),
+    );
+    const start = () => {
+      const plan = faults(Math.random);
+      game.compare([]);
+      play(plan, false, (you) => {
+        game.say("Tiring, right?", `Everything was in order for ${secs(you)} out of 15. Now imagine doing it all night.`);
+        game.then("Let webapp-operator do it", () =>
+          play(plan, true, (it) => {
+            game.compare([{ name: "You", value: you, text: `${secs(you)} in order` }, { name: "webapp-operator", value: it, text: `${secs(it)} in order` }]);
+            game.say(
+              you > it ? "You won. It never gets tired, though" : "That is a Kubernetes operator",
+              "It looks at what is running, compares it with what you asked for, and repairs the difference. Forever. Go on, break something.",
+            );
+            free = true;
+            game.then("Play again", start);
+          }),
+        );
+      });
+    };
+    game.then("Start my shift", start);
+  }
+</script>

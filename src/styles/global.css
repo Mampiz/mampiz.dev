@@ -272,6 +272,71 @@
   .demo-title {
     font-weight: 650;
   }
+  .game-title {
+    font-size: 1.3125rem;
+    font-weight: 650;
+    font-stretch: 108%;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+  }
+  .game-text {
+    text-wrap: pretty;
+    min-height: 2.9em;
+    margin-top: 0.35rem;
+    color: var(--c-dim);
+  }
+  .game-stage {
+    margin-top: 1.25rem;
+  }
+  .versus {
+    display: grid;
+    gap: 0.6rem;
+  }
+  .versus:not(:empty) {
+    margin-top: 1.25rem;
+  }
+  .versus p {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.15rem 1rem;
+  }
+  .versus b {
+    font-weight: 600;
+  }
+  .versus span {
+    grid-area: 1 / 2;
+    font-variant-numeric: tabular-nums;
+  }
+  .versus i {
+    grid-column: 1 / -1;
+    height: 0.8rem;
+    border-radius: 3px;
+    background: var(--c-surface-2);
+  }
+  .versus u {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--c-mute);
+  }
+  .versus p:last-child u {
+    background: var(--c-accent);
+  }
+  .hood {
+    border-top: 1px solid var(--c-line);
+  }
+  .hood > summary {
+    padding: 0.8rem clamp(1rem, 2.2vw, 1.5rem);
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--c-dim);
+  }
+  .hood > summary:hover {
+    background: var(--c-surface-2);
+  }
+  .hood[open] > summary {
+    border-bottom: 1px solid var(--c-line);
+  }
   .demo-log {
     min-height: 7.6rem;
     margin: 0;
