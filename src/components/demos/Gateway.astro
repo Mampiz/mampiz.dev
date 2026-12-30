@@ -1,4 +1,6 @@
 ---
+import { SINGLE_BOX } from "../../lib/city";
+import Art from "./Art.astro";
 const providers = [
   { id: "openai", name: "OpenAI", model: "gpt-4o-mini" },
   { id: "anthropic", name: "Anthropic", model: "claude-sonnet-5" },
@@ -6,9 +8,29 @@ const providers = [
 ---
 
 <div class="demo" data-demo="gateway">
-  <div class="demo-part flex flex-wrap items-center justify-between gap-3">
-    <p><span class="demo-title">Your app asks for gpt-4o-mini</span></p>
-    <button type="button" class="btn btn-primary" data-send>Send a request</button>
+  <div class="demo-part">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <button type="button" class="btn btn-primary" data-flow>Start the traffic</button>
+      <button type="button" class="btn" data-send>Send one</button>
+      <p class="min-h-[2.9em] flex-1 basis-[13rem] content-center text-dim" data-score aria-live="polite">Your app only knows one address. Can you make it notice a failure?</p>
+    </div>
+    <svg class="wires" viewBox="0 0 480 236" data-wires role="group" aria-label="Requests go from your app to the gateway, and from there to OpenAI or Anthropic">
+      <path class="wire" d="M82 118H190" />
+      {providers.map((p, i) => (
+        <g data-wire={p.id}>
+          <path class="wire" d={i ? "M250 126L292 145M340 167L372 181" : "M250 110L292 91M340 69L372 55"} />
+          <g class="switch" style={`transform-origin:${i ? "292px 145px" : "292px 91px"}`}><path class="wire" d={i ? "M292 145L340 167" : "M292 91L340 69"} /></g>
+          <circle class="joint" cx="292" cy={i ? 145 : 91} r="4" /><circle class="joint" cx="340" cy={i ? 167 : 69} r="4" />
+        </g>
+      ))}
+      <g data-dots></g>
+      {[[52, 118, "Your app", "app"], [220, 118, "llm-gateway", "hub"]].map(([x, y, name, kind]) => (
+        <g transform={`translate(${x} ${y})`} class={`post ${kind}`}><svg x="-38" y="-32" width="76" height="61" viewBox={SINGLE_BOX}><Art /></svg><text y="46">{name}</text></g>
+      ))}
+      {providers.map((p, i) => (
+        <g transform={`translate(412 ${i ? 184 : 52})`} class="post tap" data-tap={p.id}><title>{`Click to take ${p.name} down or bring it back`}</title><svg x="-42" y="-36" width="84" height="68" viewBox={SINGLE_BOX}><Art /></svg><text y="46">{p.name}</text></g>
+      ))}
+    </svg>
   </div>
   <div class="grid sm:grid-cols-2 border-t">
     {providers.map((p) => (
@@ -22,14 +44,39 @@ const providers = [
     ))}
   </div>
   <div class="demo-part">
-    <p class="demo-title">Answer</p>
-    <p class="mt-1 min-h-[3rem]" data-answer aria-live="polite">Press Send a request to get one.</p>
+    <p class="min-h-[1.5rem]" data-answer>Nothing sent yet.</p>
     <p class="demo-title mb-2 mt-4">Gateway log, newest first</p>
     <ol class="demo-log" data-log></ol>
   </div>
 </div>
 
 <style is:global>
+  .wires { display: block; width: 100%; margin-top: 0.5rem; }
+  .wires .wire { fill: none; stroke: var(--c-text); stroke-width: 2.5; stroke-linecap: round; }
+  .wires .joint { fill: var(--c-surface); stroke: var(--c-text); stroke-width: 2; }
+  .wires .is-open .switch { transform: rotate(-38deg); }
+  .wires .is-open .wire { stroke: var(--c-bad); }
+  .wires .dot { fill: var(--c-accent); stroke: var(--c-text); stroke-width: 1.5; }
+  .wires .dot.bad { fill: var(--c-bad); }
+  .post text { fill: var(--c-text); font: 600 14px var(--font-sans); text-anchor: middle; }
+  .post path { stroke: var(--c-draw); stroke-width: 2; stroke-linejoin: round; fill: var(--c-wall); }
+  .post .roof { fill: var(--c-roof); }
+  .post .left { fill: var(--c-lit); }
+  .post .right, .post .yard { fill: var(--c-shadow); }
+  .post .garden { fill: var(--c-garden); }
+  .hub .roof { fill: var(--c-accent); }
+  .hub .left { fill: var(--c-accent-lit); }
+  .hub .front { fill: var(--c-accent-deep); }
+  .hub .right, .hub .yard { fill: var(--c-accent-dark); }
+  .tap { cursor: pointer; }
+  .tap:hover .roof { fill: var(--c-accent-soft); }
+  .tap.is-off path { fill: transparent; stroke: var(--c-bad); stroke-dasharray: 5 5; }
+  .tap.is-off .left, .tap.is-off .front, .tap.is-off .right, .tap.is-off .yard, .tap.is-off .garden { opacity: 0; }
+  .tap.is-off text { fill: var(--c-bad); }
+  @media (prefers-reduced-motion: no-preference) {
+    .wires .switch { transition: transform 0.25s; }
+    .tap.is-hit > svg { animation: wobble 0.3s; }
+  }
   .provider { padding: clamp(1rem, 2.2vw, 1.5rem); }
   .provider + .provider { border-top: 1px solid var(--c-line); }
   @media (min-width: 640px) {
@@ -83,6 +130,8 @@ const providers = [
         const out = box.querySelector("[data-state]")!;
         if (out.textContent !== text) out.textContent = text;
         box.classList.toggle("is-open", state !== "closed");
+        root.querySelector(`[data-wire="${p.name}"]`)!.classList.toggle("is-open", state === "open");
+        root.querySelector(`[data-tap="${p.name}"]`)!.classList.toggle("is-off", !p.up);
         box.classList.toggle("is-serving", serving === p.name && state === "closed");
         const lit = state === "closed" ? p.breaker.failureCount : 5;
         box.querySelectorAll(".lamps i").forEach((lamp, i) => lamp.classList.toggle("on", i < lit));
@@ -101,37 +150,88 @@ const providers = [
       }),
     );
 
-    send.addEventListener("click", async () => {
-      send.setAttribute("aria-disabled", "true");
-      if (send.dataset.busy) return;
-      send.dataset.busy = "1";
+    // Each dot is one request. It goes where the request really goes.
+    const dots = root.querySelector<SVGGElement>("[data-dots]")!;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const spots = { app: [82, 118], hub: [220, 118], openai: [380, 52], anthropic: [380, 184] } as Record<string, [number, number]>;
+    const score = root.querySelector<HTMLElement>("[data-score]")!;
+    const flow = root.querySelector<HTMLButtonElement>("[data-flow]")!;
+    const tally = { answered: 0, moved: 0, failed: 0 };
+    let traffic = 0;
+
+    const travel = (dot: SVGElement, from: string, to: string, ms: number) => {
+      const at = ([x, y]: [number, number]) => `translate(${x}px, ${y}px)`;
+// The clock decides, not the animation: a hidden tab stops drawing.
+      if (!calm.matches) dot.animate([{ transform: at(spots[from]) }, { transform: at(spots[to]) }], { duration: ms, fill: "forwards", easing: "ease-in-out" });
+      return wait(ms);
+    };
+    const say = () => {
+      const { answered, moved, failed } = tally;
+      score.textContent = failed
+        ? `${answered} answered and ${failed} failed. You had to break both to get there.`
+        : `${answered} answered, ${moved ? `${moved} of them by Anthropic, and` : ""} your app saw no errors.`.replace("answered,  your", "answered, and your");
+    };
+    const request = async () => {
       const id = ++count;
-      serving = "";
-      answer.textContent = "Waiting for a provider.";
+      const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      dot.setAttribute("r", "6");
+      dot.setAttribute("class", "dot");
+      if (!calm.matches) dots.append(dot);
+      await travel(dot, "app", "hub", 260);
+      let where = "hub";
       const served = await route(
         chain,
         async (s) => {
           write(`#${id} ${s.provider} ${s.result === "skipped" ? "skipped, circuit open" : `attempt ${s.attempt} ${s.result === "ok" ? "answered" : "failed, 503"}`}`);
           draw();
-          await wait(s.result === "failed" ? 220 : 60);
+          if (s.result === "skipped") return;
+          await travel(dot, "hub", s.provider, 240);
+          if (s.result === "failed") {
+            dot.classList.add("bad");
+            const tap = root.querySelector(`[data-tap="${s.provider}"]`)!;
+            tap.classList.remove("is-hit");
+            void tap.getBoundingClientRect();
+            tap.classList.add("is-hit");
+            await travel(dot, s.provider, "hub", 200);
+          } else where = s.provider;
         },
         // Full jitter, as in the gateway: anywhere between zero and the ceiling.
         () => wait(Math.random() * 200),
       );
       if (served) {
         serving = served.name;
-        draw();
-        answer.textContent = "";
-        const words = `Answered by ${label(served.name)}${served === chain[0] ? "." : ", and your app did not have to change anything."}`.split(" ");
-        for (const word of words) {
-          answer.textContent += `${word} `;
-          await wait(45);
-        }
-      } else answer.textContent = "Every provider failed, so the app gets one clear error. Bring one back and try again.";
-      delete send.dataset.busy;
-      send.removeAttribute("aria-disabled");
+        tally.answered += 1;
+        tally.moved += Number(served !== chain[0]);
+        dot.classList.remove("bad");
+        await travel(dot, where, "hub", 220);
+        answer.textContent = `#${id} answered by ${label(served.name)}${served === chain[0] ? "." : ", and your app did not have to change anything."}`;
+      } else {
+        serving = "";
+        tally.failed += 1;
+        answer.textContent = `#${id} got one clear error, because every provider failed.`;
+      }
+      await travel(dot, "hub", "app", 220);
+      dot.remove();
+      say();
       draw();
+    };
+    const stop = () => {
+      clearInterval(traffic);
+      traffic = 0;
+      flow.textContent = "Start the traffic";
+    };
+    flow.addEventListener("click", () => {
+      if (traffic) return stop();
+      flow.textContent = "Stop the traffic";
+      request();
+      traffic = window.setInterval(() => document.hidden || request(), 650);
     });
+    send.addEventListener("click", request);
+    root.querySelectorAll<SVGElement>("[data-tap]").forEach((tap) =>
+      tap.addEventListener("click", () => root.querySelector<HTMLButtonElement>(`[data-provider="${tap.dataset.tap}"] [data-toggle]`)!.click()),
+    );
+    // Nobody is watching, so nobody needs the traffic.
+    new IntersectionObserver(([entry]) => !entry.isIntersecting && traffic && stop()).observe(root);
     draw();
   }
 </script>

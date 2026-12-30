@@ -19,22 +19,22 @@ export const empty = (): Cluster => Object.fromEntries(WAVES.flat().map((app) =>
 export const settled = (c: Cluster) => WAVES.flat().every((app) => c[app] === "healthy");
 
 /** One step of the sync. A wave starts only when the one before is healthy. */
-export function advance(c: Cluster, broken?: string): Cluster {
+export function advance(c: Cluster, broken: ReadonlySet<string> = new Set()): Cluster {
   const wave = WAVES.find((apps) => apps.some((app) => c[app] !== "healthy"));
   if (!wave) return c;
   const next = { ...c };
   for (const app of wave) {
     if (c[app] === "missing") next[app] = "syncing";
-    else next[app] = app === broken ? "stuck" : "healthy";
+    else next[app] = broken.has(app) ? "stuck" : "healthy";
   }
   return next;
 }
 
 export type Thing = "replicas" | "image" | "subnet";
-/** `needs` is the application that has to be there for the object to exist. */
-export const OWNERS: Record<Thing, { owner: string; heals: boolean; needs?: string }> = {
+/** `needs` is what has to be there for the object to exist, `by` what has to be working to repair it. */
+export const OWNERS: Record<Thing, { owner: string; heals: boolean; needs?: string; by?: string }> = {
   replicas: { owner: "Argo CD", heals: true, needs: "idp" },
-  image: { owner: "webapp-operator", heals: true, needs: "workloads" },
+  image: { owner: "webapp-operator", heals: true, needs: "workloads", by: "webapp-operator" },
   subnet: { owner: "Terraform", heals: false },
 };
 

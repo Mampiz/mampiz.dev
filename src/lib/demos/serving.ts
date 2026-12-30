@@ -17,6 +17,8 @@ export class Serving {
   /** Seconds the first request of the last burst waited, once it is known. */
   first: number | null = null;
   replicas: Replica[] = [];
+  /** What the bill would count: GPUs held, times seconds. */
+  gpuSeconds = 0;
   private asked = 0;
   private nextPoll = RULES.poll;
   private busyAt = 0;
@@ -46,7 +48,9 @@ export class Serving {
   step(seconds: number) {
     const end = this.now + seconds;
     while (this.now < end - 1e-9) {
+      const before = this.now;
       this.now = Math.min(end, this.now + 0.1);
+      this.gpuSeconds += this.replicas.length * (this.now - before);
       this.serve();
       if (this.now >= this.nextPoll) {
         this.nextPoll += RULES.poll;

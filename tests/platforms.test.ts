@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { RULES, Serving } from "../src/lib/demos/serving.ts";
+import { admit } from "../src/lib/demos/provenance.ts";
+import { deal, fooled, VISITORS, WANT } from "../src/lib/demos/door.ts";
 import { advance, empty, settled, WAVES } from "../src/lib/demos/waves.ts";
 
 test("forty requests at zero replicas are all answered, on at most three GPUs", () => {
@@ -44,12 +46,32 @@ test("every wave waits for the one before", () => {
   assert.ok(settled(c));
 });
 
+test("breaking one piece of a running platform leaves the rest alone", () => {
+  let c = empty();
+  while (!settled(c)) c = advance(c);
+  c = { ...c, "webapp-operator": "stuck" };
+  c = advance(c, new Set(["webapp-operator"]));
+  assert.equal(c.workloads, "healthy");
+  assert.ok(settled(advance(c)));
+});
+
 test("a broken cert-manager stops every later wave until it is fixed", () => {
   let c = empty();
-  for (let i = 0; i < 20; i++) c = advance(c, "cert-manager");
+  for (let i = 0; i < 20; i++) c = advance(c, new Set(["cert-manager"]));
   assert.equal(c["cert-manager"], "stuck");
   assert.equal(c["metrics-server"], "healthy");
   assert.equal(c["secret-store"], "missing");
   for (let i = 0; i < 20; i++) c = advance(c);
   assert.ok(settled(c));
+});
+
+test("a shift at the door has two good images, and a signature alone lets four bad ones in", () => {
+  assert.deepEqual(VISITORS.filter((v) => admit(v.image, WANT).admitted).map((v) => v.id), ["own", "odd"]);
+  assert.equal(fooled(VISITORS), 4);
+  for (let seed = 0; seed < 50; seed++) {
+    let n = seed;
+    const round = deal(() => ((n = (n * 16807 + 7) % 2147483647) / 2147483647));
+    assert.equal(new Set(round.map((v) => v.id)).size, VISITORS.length);
+    assert.notEqual(round[0].id, "own");
+  }
 });

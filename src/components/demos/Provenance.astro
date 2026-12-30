@@ -1,43 +1,57 @@
 ---
-const images = [
-  { id: "own", title: "Built by the release workflow", sub: "provenance-gate, genuine signature" },
-  { id: "decoy", title: "Built by another workflow", sub: "provenance-gate-decoy, genuine signature" },
-  { id: "unsigned", title: "No signature at all", sub: "provenance-gate-unsigned" },
-  { id: "foreign", title: "Somebody else's image", sub: "someone/their-app, genuine signature" },
-];
+import Taxi from "../Taxi.astro";
 ---
 
 <div class="demo" data-demo="provenance">
-  <fieldset class="demo-part">
-    <legend class="demo-title float-left mb-3 w-full">Image to run</legend>
-    <div class="clear-both grid gap-2 sm:grid-cols-2">
-      {images.map((i, n) => (
-        <label class="pick">
-          <input type="radio" name="prov-image" value={i.id} checked={n === 1} class="sr-only" />
-          <b>{i.title}</b>
-          <small>{i.sub}</small>
-        </label>
-      ))}
-    </div>
-  </fieldset>
   <div class="demo-part">
-    <label class="field">
-      Workflow this service trusts
-      <select data-workflow>
-        <option>.github/workflows/release.yml</option>
-        <option>.github/workflows/testdata.yml</option>
-      </select>
-    </label>
-    <p class="mt-2 text-sm text-mute">In a real cluster only the platform can write this. The service it describes cannot.</p>
+    <p class="demo-title">You are on the door</p>
+    <p class="text-dim">This service only runs images built from <b>Mampiz/provenance-gate</b>, by its <b>release.yml</b> workflow, on <b>main</b>.</p>
   </div>
-  <div class="demo-part" aria-live="polite">
+  <div class="door" aria-hidden="true">
+    <div class="car" data-car><Taxi heading={-45} /></div>
+    <svg viewBox="0 0 60 120" class="boom"><g data-boom><path class="bar" d="M30 24L30 112" /><path class="stripes" d="M30 24L30 112" /></g><path class="post" d="M22 40V8h16v32z" /><circle data-light cx="30" cy="8" r="7" /></svg>
+  </div>
+  <div class="demo-part">
+    <p class="demo-title" data-turn aria-live="polite"></p>
+    <dl class="papers" data-papers></dl>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <button type="button" class="btn" data-answer="in">Let it in</button>
+      <button type="button" class="btn" data-answer="out">Turn it back</button>
+      <button type="button" class="btn btn-primary" data-next hidden>Next</button>
+    </div>
+  </div>
+  <div class="demo-part min-h-[12.5rem]" aria-live="polite">
     <p class="verdict" data-verdict></p>
-    <ul class="mt-3 grid gap-1.5" data-checks></ul>
-    <p class="mt-4 min-h-[4.2rem] font-mono text-[0.8125rem] leading-normal [overflow-wrap:anywhere]" data-reason></p>
+    <p class="text-dim" data-reason>Read the papers, then decide.</p>
+    <ul class="mt-3 grid gap-1" data-checks></ul>
   </div>
 </div>
 
 <style is:global>
+  .door { position: relative; height: 8.5rem; overflow: hidden; border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); background: linear-gradient(var(--c-surface-2) 0 30%, var(--c-accent-soft) 30% 86%, var(--c-surface-2) 86%); }
+  .door + .demo-part { border-top: 0; }
+  .car { position: absolute; left: 0; top: 0.7rem; width: 10rem; transform: translateX(-11rem); }
+  .boom { position: absolute; left: 62%; top: 0.4rem; height: 7.6rem; }
+  .boom .bar { stroke: #fff; stroke-width: 8; stroke-linecap: round; }
+  .boom .stripes { stroke: #e23b22; stroke-width: 8; stroke-dasharray: 11 11; }
+  .boom .post { fill: var(--c-text); }
+  .boom circle { fill: #e23b22; stroke: var(--c-text); stroke-width: 2; }
+  .boom.is-open circle { fill: #2fd46f; }
+  .boom [data-boom] { transform-origin: 30px 24px; }
+  .boom.is-open [data-boom] { transform: rotate(-88deg); }
+  .papers { display: grid; gap: 0.35rem; margin-top: 0.7rem; min-height: 9.4rem; align-content: start; }
+  .papers div { display: grid; grid-template-columns: 6.4rem 1fr; gap: 0.75rem; }
+  .papers dt { color: var(--c-mute); }
+  .papers dd { font-weight: 600; overflow-wrap: anywhere; }
+  .papers .is-wrong dd { color: var(--c-bad); text-decoration: underline wavy 1.5px; text-underline-offset: 0.25em; }
+  .verdict { font-size: 1.5rem; font-weight: 650; font-stretch: 108%; letter-spacing: -0.02em; }
+  .verdict.is-right { color: var(--c-ok); }
+  .verdict.is-wrong { color: var(--c-bad); }
+  [data-checks] li { display: flex; gap: 0.6rem; }
+  [data-checks] li span:first-child { flex: 0 0 5.6rem; font-weight: 600; }
+  [data-checks] .pass span:first-child { color: var(--c-ok); }
+  [data-checks] .fail span:first-child { color: var(--c-bad); }
+  [data-checks] .skipped { color: var(--c-mute); }
   .pick { display: grid; align-content: center; padding: 0.65rem 0.85rem; border: 1.5px solid var(--c-line); border-radius: 5px; cursor: pointer; }
   .pick b { font-weight: 600; }
   .pick small { color: var(--c-mute); font-size: 0.875rem; }
@@ -45,53 +59,113 @@ const images = [
   .pick:has(:checked) { border-color: var(--c-text); background: var(--c-accent-soft); }
   .pick:has(:checked) small { color: var(--c-dim); }
   .pick:has(:focus-visible) { outline: 3px solid var(--c-accent); outline-offset: 2px; }
-  .verdict { font-size: 1.5rem; font-weight: 650; font-stretch: 108%; letter-spacing: -0.02em; color: var(--c-bad); }
-  .verdict.is-in { color: var(--c-ok); }
-  [data-checks] li { display: flex; gap: 0.6rem; }
-  [data-checks] li span:first-child { flex: 0 0 5.6rem; font-weight: 600; }
-  [data-checks] .pass span:first-child { color: var(--c-ok); }
-  [data-checks] .fail span:first-child { color: var(--c-bad); }
-  [data-checks] .skipped { color: var(--c-mute); }
+  @media (prefers-reduced-motion: no-preference) {
+    .car { transition: transform 0.9s cubic-bezier(0.3, 0, 0.2, 1); }
+    .boom [data-boom] { transition: transform 0.35s; }
+  }
 </style>
 
 <script>
-  import { admit, type Image } from "../../lib/demos/provenance";
+  import { admit } from "../../lib/demos/provenance";
+  import { deal, fooled, WANT, type Visitor } from "../../lib/demos/door";
 
   const root = document.querySelector<HTMLElement>('[data-demo="provenance"]');
   if (root) {
-    const repo = "ghcr.io/mampiz/provenance-gate";
-    const source = "https://github.com/Mampiz/provenance-gate";
-    const ref = "refs/heads/main";
-    const release = ".github/workflows/release.yml";
-    const images: Record<string, Image> = {
-      own: { repository: repo, attestation: { source, workflow: release, ref } },
-      decoy: { repository: `${repo}-decoy`, attestation: { source, workflow: ".github/workflows/testdata.yml", ref } },
-      unsigned: { repository: `${repo}-unsigned`, attestation: null },
-      foreign: { repository: "ghcr.io/someone/their-app", attestation: { source: "https://github.com/someone/their-app", workflow: release, ref } },
-    };
-    const workflow = root.querySelector<HTMLSelectElement>("[data-workflow]")!;
+    const find = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const car = find<HTMLElement>("[data-car]");
+    const boom = find<SVGElement>(".boom");
+    const [turn, papers, verdict, reason, checks] = [find("[data-turn]"), find("[data-papers]"), find("[data-verdict]"), find("[data-reason]"), find("[data-checks]")];
+    const next = find<HTMLButtonElement>("[data-next]");
+    const answers = [...root.querySelectorAll<HTMLButtonElement>("[data-answer]")];
     const words = { pass: "Passed", fail: "Failed", skipped: "Not reached" };
+    const fields = ["Image", "Signature", "Built from", "Workflow", "Branch"];
+    let queue: Visitor[] = [];
+    let at = 0;
+    let right = 0;
 
-    const draw = () => {
-      const picked = root.querySelector<HTMLInputElement>("input:checked")!.value;
-      const out = admit(images[picked], { source, ref, workflow: workflow.value, repositories: [repo, `${repo}-decoy`, `${repo}-unsigned`] });
-      const verdict = root.querySelector<HTMLElement>("[data-verdict]")!;
-      verdict.textContent = out.admitted ? "Admitted" : "Refused";
-      verdict.classList.toggle("is-in", out.admitted);
-      root.querySelector("[data-reason]")!.textContent = out.reason;
-      root.querySelector("[data-checks]")!.replaceChildren(
-        ...out.checks.map((c) => {
+    const make = (tag: string, text: string) => Object.assign(document.createElement(tag), { textContent: text });
+    const drive = (to: "away" | "stop" | "through") => {
+      const road = car.parentElement!.clientWidth;
+      const width = car.clientWidth;
+      const x = { away: -width - 10, stop: road * 0.62 - width - 4, through: road + 20 }[to];
+      car.style.transform = `translateX(${Math.round(x)}px)`;
+    };
+    const jump = (to: "away" | "stop") => {
+      car.style.transition = "none";
+      drive(to);
+      car.getBoundingClientRect();
+      car.style.transition = "";
+    };
+    const show = (arriving = true) => {
+      const { image } = queue[at];
+      const got = image.attestation;
+      const values = [image.repository.replace("ghcr.io/", ""), got ? "Genuine" : "None", got?.source.replace("https://github.com/", "") ?? "Unknown", got?.workflow.replace(".github/workflows/", "") ?? "Unknown", got?.ref.replace("refs/heads/", "") ?? "Unknown"];
+      papers.replaceChildren(...fields.map((f, i) => {
+        const row = document.createElement("div");
+        row.append(make("dt", f), make("dd", values[i]));
+        return row;
+      }));
+      turn.textContent = `Image ${at + 1} of ${queue.length}`;
+      boom.classList.remove("is-open");
+      verdict.textContent = "";
+      verdict.className = "verdict";
+      reason.textContent = "Read the papers, then decide.";
+      checks.replaceChildren();
+      answers.forEach((b) => (b.hidden = false));
+      next.hidden = true;
+      if (arriving) {
+        jump("away");
+        drive("stop");
+      } else jump("stop");
+    };
+    const start = (arriving: boolean) => {
+      queue = deal(Math.random);
+      at = right = 0;
+      show(arriving);
+    };
+    answers.forEach((button) =>
+      button.addEventListener("click", () => {
+        const out = admit(queue[at].image, WANT);
+        const good = (button.dataset.answer === "in") === out.admitted;
+        right += Number(good);
+        // The gate has the last word, whatever you answered.
+        boom.classList.toggle("is-open", out.admitted);
+        drive(out.admitted ? "through" : "away");
+        verdict.className = `verdict ${good ? "is-right" : "is-wrong"}`;
+        verdict.textContent = good ? (out.admitted ? "Right, it goes in" : "Right, it goes back") : out.admitted ? "That one was fine" : "The gate stopped it for you";
+        reason.textContent = out.admitted ? "Every line matches." : `The gate says: ${out.reason}.`;
+        checks.replaceChildren(...out.checks.map((c) => {
           const li = document.createElement("li");
           li.className = c.result;
-          li.append(
-            Object.assign(document.createElement("span"), { textContent: words[c.result] }),
-            Object.assign(document.createElement("span"), { textContent: c.label }),
-          );
+          li.append(make("span", words[c.result]), make("span", c.label));
           return li;
-        }),
-      );
-    };
-    root.addEventListener("change", draw);
-    draw();
+        }));
+        const wrong = out.checks.findIndex((c) => c.result === "fail");
+        papers.children[wrong]?.classList.add("is-wrong");
+        answers.forEach((b) => (b.hidden = true));
+        next.hidden = false;
+        next.textContent = at === queue.length - 1 ? "See your score" : "Next image";
+        next.focus({ preventScroll: true });
+      }),
+    );
+    next.addEventListener("click", () => {
+      if (at === queue.length) return start(true);
+      at += 1;
+      if (at < queue.length) {
+        show();
+        return answers[0].focus({ preventScroll: true });
+      }
+      turn.textContent = "End of your shift";
+      papers.replaceChildren();
+      checks.replaceChildren();
+      boom.classList.remove("is-open");
+      jump("away");
+      verdict.className = "verdict";
+      verdict.textContent = `${right} of ${queue.length} right`;
+      reason.textContent = `A door that only asks "is it signed?" would have let in ${fooled(queue)} images it should not. That is why this project exists.`;
+      next.textContent = "Another shift";
+    });
+    start(false);
+    addEventListener("resize", () => !answers[0].hidden && jump("stop"));
   }
 </script>

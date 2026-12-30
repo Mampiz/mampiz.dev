@@ -7,6 +7,12 @@ import { clips } from "../../data/birds";
   <div class="feed">
     <video data-video muted loop playsinline preload="none" width="960" height="540" aria-label="Birds at a drinking trough, boxed and named by the model"></video>
     <button type="button" class="btn btn-small" data-play>Play</button>
+    <button type="button" class="hunt" data-hunt hidden aria-label="The picture. Click where you see the second bird"></button>
+    <span class="found-it" data-ring hidden></span>
+  </div>
+  <div class="demo-part flex flex-wrap items-center gap-x-4 gap-y-2">
+    <button type="button" class="btn btn-primary" data-dare>Beat the model</button>
+    <p class="min-h-[2.9em] flex-1 basis-[14rem] content-center text-dim" data-dare-says aria-live="polite">For 16 frames the model loses a bird that is right there. Can you find it?</p>
   </div>
   <div class="demo-part grid gap-5">
     <fieldset>
@@ -47,6 +53,9 @@ import { clips } from "../../data/birds";
   .feed { position: relative; background: #0d1512; border-bottom: 1px solid var(--c-line); }
   .feed video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
   .feed .btn { position: absolute; right: 0.75rem; top: 0.75rem; }
+  .feed .hunt { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+  .feed .hunt[hidden], .feed .found-it[hidden] { display: none; }
+  .found-it { position: absolute; left: 52%; top: 51.5%; width: 17%; aspect-ratio: 1.5; border: 3px solid #ffd21f; border-radius: 5px; transform: translate(-50%, -50%); pointer-events: none; }
   .sight { display: grid; grid-template-columns: 6.2rem 1fr; gap: 0 0.75rem; align-items: center; }
   .sight small { grid-column: 2; color: var(--c-mute); font-size: 0.875rem; }
   .sight .axis { position: relative; height: 1.5rem; border-bottom: 1.5px solid var(--c-line); }
@@ -171,6 +180,77 @@ import { clips } from "../../data/birds";
       load();
       status.textContent = "Video ready. It stays in this browser.";
     });
+
+    // In the goldfinch clip the chiffchaff has no box from frame 2 to frame 17.
+    const LOST = { from: 5 / 24, back: 18 / 24, x: 0.52, y: 0.515, rx: 0.085, ry: 0.1 };
+    const hunt = el<HTMLButtonElement>("[data-hunt]");
+    const ring = el("[data-ring]");
+    const says = el("[data-dare-says]");
+    const dare = el<HTMLButtonElement>("[data-dare]");
+    let misses = 0;
+    let began = 0;
+    const leave = () => {
+      hunt.hidden = ring.hidden = true;
+      video.playbackRate = 1;
+      dare.textContent = "Beat the model";
+    };
+    const reveal = (line: string) => {
+      hunt.hidden = true;
+      ring.hidden = false;
+      says.textContent = line;
+      dare.textContent = "Try again";
+      setTimeout(() => {
+        ring.hidden = true;
+        if (still || current !== "goldfinch") return;
+        video.playbackRate = 0.3;
+        video.play().catch(() => {});
+        const watch = () => {
+          if (video.currentTime < LOST.back + 0.35 && !video.paused) return void requestAnimationFrame(watch);
+          video.playbackRate = 1;
+        };
+        requestAnimationFrame(watch);
+      }, 1300);
+    };
+    dare.addEventListener("click", async () => {
+      const first = root.querySelector<HTMLInputElement>('[name="bird-clip"][value="goldfinch"]')!;
+      near = true;
+      paused = true;
+      if (current !== "goldfinch" || !video.src) {
+        first.checked = true;
+        current = "goldfinch";
+        drawSpecies();
+        load();
+      }
+      video.pause();
+      says.textContent = "Loading the picture.";
+      try {
+        if (video.readyState < 1) await new Promise((ok, no) => { video.addEventListener("loadedmetadata", ok, { once: true }); video.addEventListener("error", no, { once: true }); video.preload = "auto"; });
+        const seeked = new Promise((ok) => video.addEventListener("seeked", ok, { once: true }));
+        video.currentTime = LOST.from;
+        await seeked;
+      } catch {
+        says.textContent = "The clip did not load. Try again in a moment.";
+        return;
+      }
+      misses = 0;
+      began = performance.now();
+      ring.hidden = true;
+      hunt.hidden = false;
+      says.textContent = "One bird has a box. The other does not. Click on it.";
+    });
+    hunt.addEventListener("click", (event) => {
+      // From the keyboard there is nowhere to point, so show it.
+      if (event.detail === 0) return reveal("There it is, a chiffchaff at the edge of the water. Watch the box come back.");
+      const box = hunt.getBoundingClientRect();
+      const [dx, dy] = [(event.clientX - box.left) / box.width - LOST.x, (event.clientY - box.top) / box.height - LOST.y];
+      if ((dx / LOST.rx) ** 2 + (dy / LOST.ry) ** 2 <= 1)
+        return reveal(`Found in ${((performance.now() - began) / 1000).toFixed(1)} s. It is a chiffchaff, and the model lost it for 16 frames. Watch the box come back.`);
+      misses += 1;
+      if (misses === 4) return reveal("Well hidden, right? It is a chiffchaff. Watch the box come back.");
+      says.textContent = ["Not there. It is small and brown.", "Not there. Look along the stones.", "Close to the water, near the middle."][misses - 1];
+    });
+    video.addEventListener("loadstart", () => current !== "goldfinch" && leave());
+    play.addEventListener("click", leave);
 
     const digest = (id: string) => {
       if (!digests.has(id))
