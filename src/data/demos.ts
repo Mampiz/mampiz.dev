@@ -5,26 +5,26 @@ export type Wrong = { title: string; text: string; link: string; url: string };
 export const demos: Record<string, { what: string; lead: string; note: string; wrong: Wrong }> = {
   "webapp-operator": {
     what: "a Kubernetes operator",
-    lead: "Programs crash, and somebody has to put them back. First that somebody is you. Then the operator gets the same shift.",
-    note: "In Kubernetes each shop is a pod and the street sign is a Service. The operator is slowed to a third of a second so you can see it work.",
+    lead: "Running a service on Kubernetes takes several objects that have to agree with each other. Here you write one, and a program creates the rest and repairs them. Delete or change any of them to see how.",
+    note: "The rules match the Go controller. Each step of the loop is slowed to more than a second so you can read it.",
     wrong: { title: "What went wrong", text: "The Helm chart crashed about two minutes after it was installed. It had no permission on disruption budgets, and neither did any chart I had released before it. Version 1.1.2 fixed it.", link: "Read the changelog", url: "https://github.com/Mampiz/webapp-operator/blob/main/CHANGELOG.md" },
   },
   "platform-infra": {
     what: "the platform the other projects run on",
-    lead: "A company needs ten things running before the first app can start, and the order matters. Try to find it. Then see it done with nobody there.",
-    note: "The pieces and what they need come from the repository, grouped and with everyday names. The real build takes minutes, not seconds.",
+    lead: "Before a company can run its first service, a lot has to be in place, and in the right order. This is every piece, why it goes where it goes, and who looks after it.",
+    note: "Same components, waves and owners as the repository. The AWS part is the one that has not run for real yet.",
     wrong: { title: "Where it falls short", text: "It has not run on AWS yet. Everything here was measured on kind, in CI. The AWS side is written and tested against mocked providers, and I expect the first real apply to teach me something.", link: "Read the status", url: "https://github.com/Mampiz/platform-infra#readme" },
   },
   "inference-platform": {
     what: "model serving on Kubernetes",
-    lead: "An AI model needs a GPU, and a GPU costs money even when nobody asks anything. Run it by hand for half a minute, then let the platform try.",
-    note: "The scaling rules are the ones in the repository, sped up and simplified: 4 requests per replica, 3 at most, 45 quiet seconds before the last one goes.",
+    lead: "A language model needs a GPU, and a GPU costs money even when nobody is asking. This is how the platform gets from zero GPUs to three and back without losing a request.",
+    note: "The scaling rules are the ones in the repository, five times faster and simplified: 4 requests per copy, 3 copies at most, 45 quiet seconds before the last one goes.",
     wrong: { title: "Where it falls short", text: "The GPUs are mock devices and the model is a simulator. That proves the queue, the scaling and the scheduling. It says nothing about speed, GPU memory or how good an answer is.", link: "Read what is missing", url: "https://github.com/Mampiz/inference-platform/blob/main/docs/CONFORMANCE.md" },
   },
   "idp-backstage": {
     what: "an internal developer platform",
-    lead: "Putting a small program online takes six different things. Get them one by one, then do it with a single form.",
-    note: "The form runs the same steps and rules as the Go scaffolder. Nothing is created outside this page.",
+    lead: "A developer should not need to know Kubernetes to put a service online. They fill in one form, and this is what it leaves behind.",
+    note: "Same checks, order and recovery as the Go scaffolder, and the same files as its template. Nothing is created outside this page.",
     wrong: { title: "What went wrong", text: "My setup passed for weeks by hand and failed in CI. I was treating \"the Deployment is available\" as \"the service answers\", and only a machine ran the steps fast enough to show the difference.", link: "Read the decision log", url: "https://github.com/Mampiz/idp-backstage/blob/main/docs/decisions.md" },
   },
   "provenance-gate": {

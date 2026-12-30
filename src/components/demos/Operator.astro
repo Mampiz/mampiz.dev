@@ -1,37 +1,74 @@
 ---
-import Shop from "../games/Shop.astro";
+/** What you write on the left, what exists on the right, and the loop that keeps them equal. */
+const objects = [
+  { kind: "deployment", name: "Deployment" },
+  { kind: "service", name: "Service" },
+  { kind: "pdb", name: "Disruption budget" },
+  { kind: "hpa", name: "Autoscaler" },
+];
+const phases = [["observe", "Observe"], ["compare", "Compare"], ["act", "Act"]];
 ---
 
 <div class="demo" data-demo="operator">
-  <Shop />
-  <details class="hood">
-    <summary>For Kubernetes people: the full controls</summary>
   <div class="demo-part">
-    <p class="demo-title">What you ask for</p>
-    <div class="mt-3 grid grid-cols-2 gap-4">
-      <label class="field">Replicas <input type="number" min="1" max="10" value="3" data-replicas /></label>
-      <label class="field">Port <input type="number" min="1" max="65535" value="8080" data-port /></label>
+    <p class="say" data-say aria-live="polite">You write one resource. The operator turns it into everything a service needs.</p>
+    <ol class="loop" data-loop aria-hidden="true">{phases.map(([id, name]) => <li data-phase={id}>{name}</li>)}</ol>
+  </div>
+  <div class="wanted">
+    <div class="yaml">
+      <p class="demo-title">What you ask for</p>
+      <pre data-yaml><span>kind: WebApp</span><span>metadata:</span><span>  name: shop</span><span>spec:</span><span>  image: shop:1.4.2</span><span data-for="deployment">  replicas: <b data-replicas>3</b><button type="button" data-less aria-label="One replica less">−</button><button type="button" data-more aria-label="One replica more">+</button></span><span data-for="service">  port: <b data-port>8080</b><button type="button" data-swap aria-label="Change the port">edit</button></span><span data-for="pdb">  podDisruptionBudget:</span><span data-for="pdb">    minAvailable: 1</span><span data-for="hpa" data-auto-off>  <button type="button" data-auto>+ autoscaling</button></span><span data-for="hpa" data-auto-on hidden>  autoscaling: <button type="button" data-auto>remove</button></span><span data-for="hpa" data-auto-on hidden>    minReplicas: 2</span><span data-for="hpa" data-auto-on hidden>    maxReplicas: 10</span></pre>
     </div>
-    <label class="check mt-3"><input type="checkbox" data-auto /> Scale automatically, 2 to 10 replicas</label>
+    <div class="made">
+      <p class="demo-title">What exists in the cluster</p>
+      <ul>
+        {objects.map((o) => (
+          <li data-object={o.kind}>
+            <p><b>{o.name}</b> <span data-what></span></p>
+            {o.kind === "deployment" && <div class="copies" data-copies aria-hidden="true"></div>}
+            <div class="hands"><button type="button" data-change aria-label={`${o.name}: change it by hand`}>Change it</button><button type="button" data-delete aria-label={`${o.name}: delete it`}>Delete it</button></div>
+          </li>
+        ))}
+      </ul>
+    </div>
   </div>
-  <div class="demo-part">
-    <p class="demo-title">What is in the cluster</p>
-    <ul class="mt-2 divide-y" data-children></ul>
-  </div>
-  <div class="demo-part">
-    <p class="demo-title mb-2">Events, newest first</p>
-    <ol class="demo-log" data-log aria-live="polite"></ol>
-  </div>
-  </details>
 </div>
 
 <style is:global>
-  [data-demo="operator"] .child { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; min-height: 3.6rem; padding-block: 0.5rem; }
-  [data-demo="operator"] .child > span { flex: 1 1 11rem; }
-  @media (max-width: 479px) { [data-demo="operator"] .child > span { flex-basis: 100%; } }
-  [data-demo="operator"] .child b { font-weight: 600; }
-  [data-demo="operator"] .child small { display: block; font-size: 0.875rem; color: var(--c-mute); }
-  [data-demo="operator"] .is-drift small { color: var(--c-bad); font-weight: 600; }
+  .loop { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 0.9rem; font-size: 0.875rem; font-weight: 600; text-align: center; }
+  .loop li { padding: 0.3rem; border: 1.5px solid var(--c-line); border-radius: 3px; color: var(--c-mute); }
+  .loop .is-on { border-color: var(--c-text); background: var(--c-accent); color: var(--c-accent-ink); }
+  .wanted { display: grid; border-top: 1px solid var(--c-line); }
+  .wanted > div { min-width: 0; padding: clamp(1rem, 2.2vw, 1.5rem); }
+  .yaml { background: var(--c-surface-2); }
+  .yaml pre { margin-top: 0.7rem; font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.35; }
+  .yaml pre > span { display: flex; align-items: center; min-height: 1.75rem; margin-inline: -0.5rem; padding-inline: 0.5rem; border-radius: 3px; white-space: pre; }
+  .yaml pre > span[hidden] { display: none; }
+  .yaml pre b { font-weight: 700; }
+  .yaml pre button { min-width: 1.75rem; min-height: 1.55rem; margin-left: 0.45rem; padding-inline: 0.45rem; border: 1.5px solid var(--c-text); border-radius: 4px; background: var(--c-surface); font: 600 0.8125rem var(--font-sans); }
+  .yaml pre [data-auto-off] button { margin-left: 0; }
+  .yaml pre button:hover, .hands button:hover { background: var(--c-accent); color: var(--c-accent-ink); }
+  .yaml .is-linked { background: var(--c-accent-soft); }
+  .made ul { display: grid; gap: 0.6rem; margin-top: 0.7rem; }
+  .made li { padding: 0.55rem 0.8rem 0.6rem; border: 1.5px solid var(--c-text); border-radius: 5px; background: var(--c-surface); line-height: 1.35; }
+  .made li p span { color: var(--c-dim); }
+  .made li:hover, .made li:focus-within { background: var(--c-accent-soft); }
+  .made .is-missing { border: 1.5px dashed var(--c-bad); }
+  .made .is-missing p span, .made .is-drift p span { color: var(--c-bad); font-weight: 600; }
+  .made .is-drift { border-color: var(--c-bad); }
+  .made .is-missing .hands { visibility: hidden; }
+  .made [data-object="hpa"].is-off { display: none; }
+  .hands { display: flex; gap: 1rem; margin-top: 0.15rem; }
+  .hands button { min-height: 1.75rem; padding-inline: 0.2rem; border-radius: 3px; font-size: 0.875rem; font-weight: 600; text-decoration: underline; text-decoration-color: var(--c-accent-deep); text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+  .copies { display: flex; flex-wrap: wrap; gap: 4px; min-height: 1rem; margin-top: 0.4rem; }
+  .copies i { width: 1.6rem; height: 1rem; border: 1.5px solid var(--c-text); border-radius: 3px; background: var(--c-accent); }
+  .copies .extra { background: none; border-color: var(--c-bad); }
+  @media (min-width: 560px) { .wanted { grid-template-columns: 5fr 6fr; } }
+  @media (max-width: 559px) { .made { border-top: 1px solid var(--c-line); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .made li.is-new { animation: made 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+    @keyframes made { from { transform: translateX(-1.2rem); background: var(--c-accent); } }
+  }
 </style>
 
 <script>
@@ -40,97 +77,124 @@ import Shop from "../games/Shop.astro";
   const root = document.querySelector<HTMLElement>('[data-demo="operator"]');
   if (root) {
     const find = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
-    const replicas = find<HTMLInputElement>("[data-replicas]");
-    const port = find<HTMLInputElement>("[data-port]");
-    const auto = find<HTMLInputElement>("[data-auto]");
-    const list = find("[data-children]");
-    const log = find("[data-log]");
+    const say = find("[data-say]");
+    const copies = find("[data-copies]");
+    const items = [...root.querySelectorAll<HTMLElement>("[data-object]")];
+    const spec: Spec = { replicas: 3, port: 8080, autoscaling: false };
     const cluster: Cluster = {};
-    let queued = 0;
-
-    const whole = (el: HTMLInputElement, fallback: number) => {
-      const n = Math.round(Number(el.value));
-      return n >= Number(el.min) && n <= Number(el.max) ? n : fallback;
+    const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+    const names: Record<Kind, string> = { deployment: "Deployment", service: "Service", pdb: "disruption budget", hpa: "autoscaler" };
+    /** What each object is for, in terms of what it holds right now. */
+    const what: Record<Kind, () => string> = {
+      deployment: () => (cluster.deployment!.replicas === 1 ? "runs one copy" : `runs ${cluster.deployment!.replicas} copies and replaces any that crash`),
+      service: () => `is one address for all the copies, on port ${cluster.service!.port}`,
+      pdb: () => (cluster.pdb!.minAvailable ? "stops maintenance from taking down the last copy" : "protects nothing"),
+      hpa: () => `moves between ${cluster.hpa!.min} and ${cluster.hpa!.max} copies, following the CPU`,
     };
-    let last: Spec = { replicas: 3, port: 8080, autoscaling: false };
-    const spec = (): Spec =>
-      (last = { replicas: whole(replicas, last.replicas), port: whole(port, last.port), autoscaling: auto.checked });
-
-    const rows: { kind: Kind; name: string; edit: string; text: () => string | undefined; drift: () => boolean; change: () => void }[] = [
-      {
-        kind: "deployment", name: "Deployment", edit: "Scale to 9",
-        text: () => cluster.deployment && `${cluster.deployment.replicas} replicas${last.autoscaling ? ", owned by the autoscaler" : ""}`,
-        drift: () => !last.autoscaling && cluster.deployment?.replicas !== last.replicas,
-        change: () => cluster.deployment && (cluster.deployment.replicas = 9),
-      },
-      {
-        kind: "service", name: "Service", edit: "Change port",
-        text: () => cluster.service && `port ${cluster.service.port}`,
-        drift: () => cluster.service?.port !== last.port,
-        change: () => cluster.service && (cluster.service.port = 9999),
-      },
-      {
-        kind: "hpa", name: "Autoscaler", edit: "Raise limit",
-        text: () => cluster.hpa && `${cluster.hpa.min} to ${cluster.hpa.max} replicas`,
-        drift: () => cluster.hpa?.max !== HPA.max,
-        change: () => cluster.hpa && (cluster.hpa.max = 99),
-      },
-      {
-        kind: "pdb", name: "Disruption budget", edit: "Set to 0",
-        text: () => cluster.pdb && `at least ${cluster.pdb.minAvailable} always up`,
-        drift: () => cluster.pdb?.minAvailable !== PDB.minAvailable,
-        change: () => cluster.pdb && (cluster.pdb.minAvailable = 0),
-      },
-    ];
-
-    const write = (line: string) => {
-      const li = document.createElement("li");
-      li.textContent = line;
-      log.prepend(li);
-      while (log.children.length > 5) log.lastElementChild!.remove();
+    const drift: Record<Kind, () => string> = {
+      deployment: () => (!spec.autoscaling && cluster.deployment!.replicas !== spec.replicas ? `There are ${cluster.deployment!.replicas} copies and the WebApp says ${spec.replicas}.` : ""),
+      service: () => (cluster.service!.port !== spec.port ? `The Service uses port ${cluster.service!.port} and the WebApp says ${spec.port}.` : ""),
+      pdb: () => (cluster.pdb!.minAvailable !== PDB.minAvailable ? "The disruption budget allows zero copies and the WebApp says at least one." : ""),
+      hpa: () => (spec.autoscaling ? (cluster.hpa!.max !== HPA.max ? `The autoscaler can reach ${cluster.hpa!.max} copies and the WebApp says ${HPA.max}.` : "") : "There is an autoscaler and the WebApp no longer asks for one."),
     };
-
-    // Rows are kept and updated in place, so keyboard focus is never lost.
-    const views = rows.map((row) => {
-      const li = document.createElement("li");
-      li.className = "child";
-      li.innerHTML = "<span><b></b><small></small></span><button class='btn btn-small' type='button'></button><button class='btn btn-small' type='button'>Delete</button>";
-      li.querySelector("b")!.textContent = row.name;
-      const [edit, remove] = li.querySelectorAll("button");
-      edit.textContent = row.edit;
-      edit.setAttribute("aria-label", `${row.name}: ${row.edit}`);
-      remove.setAttribute("aria-label", `Delete ${row.name}`);
-      edit.addEventListener("click", () => { row.change(); touched(`you: edited the ${row.name} by hand`); });
-      remove.addEventListener("click", () => { delete cluster[row.kind]; touched(`you: deleted the ${row.name}`); });
-      list.append(li);
-      return { li, row, edit, remove, small: li.querySelector("small")! };
-    });
+    const change: Record<Kind, () => void> = {
+      deployment: () => (cluster.deployment!.replicas = spec.replicas === 9 ? 1 : 9),
+      service: () => (cluster.service!.port = 9999),
+      pdb: () => (cluster.pdb!.minAvailable = 0),
+      hpa: () => (cluster.hpa!.max = 99),
+    };
+    const expected = (kind: Kind) => kind !== "hpa" || spec.autoscaling;
+    const wrong = () =>
+      items.flatMap(({ dataset }) => {
+        const kind = dataset.object as Kind;
+        if (!cluster[kind]) return expected(kind) ? [`The WebApp asks for ${kind === "hpa" ? "an" : "a"} ${names[kind]} and there is none.`] : [];
+        return drift[kind]() || [];
+      });
 
     const draw = () => {
-      spec();
-      for (const { li, row, edit, remove, small } of views) {
-        const text = row.text();
-        li.hidden = row.kind === "hpa" && !last.autoscaling && !cluster.hpa;
-        li.style.display = li.hidden ? "none" : "";
-        const drift = row.drift();
-        li.classList.toggle("is-drift", drift);
-        small.textContent = text ? (drift ? `${text}, not what you asked for` : text) : "missing";
-        edit.disabled = remove.disabled = !text;
+      find("[data-replicas]").textContent = String(spec.replicas);
+      find("[data-port]").textContent = String(spec.port);
+      root.querySelectorAll<HTMLElement>("[data-auto-on]").forEach((el) => (el.hidden = !spec.autoscaling));
+      find("[data-auto-off]").hidden = spec.autoscaling;
+      // Once there is an autoscaler, the number of copies is its business.
+      find("[data-less]").toggleAttribute("disabled", spec.autoscaling || spec.replicas <= 1);
+      find("[data-more]").toggleAttribute("disabled", spec.autoscaling || spec.replicas >= 8);
+      for (const el of items) {
+        const kind = el.dataset.object as Kind;
+        const there = Boolean(cluster[kind]);
+        if (there && el.classList.contains("is-missing")) el.classList.add("is-new");
+        if (!there) el.classList.remove("is-new");
+        el.classList.toggle("is-missing", !there);
+        el.classList.toggle("is-off", !there && !expected(kind));
+        el.classList.toggle("is-drift", there && Boolean(drift[kind]()));
+        el.querySelector("[data-what]")!.textContent = there ? what[kind]() : "does not exist";
       }
+      const n = cluster.deployment?.replicas ?? 0;
+      copies.replaceChildren(...Array.from({ length: n }, (_, i) => Object.assign(document.createElement("i"), { className: !spec.autoscaling && i >= spec.replicas ? "extra" : "" })));
+    };
+    const phase = (id: string) => root.querySelectorAll<HTMLElement>("[data-phase]").forEach((el) => el.classList.toggle("is-on", el.dataset.phase === id));
+
+    let busy = false;
+    let again = false;
+    let why = "";
+    /** The loop, slowed down until each step can be read. */
+    const loop = async () => {
+      if (busy) return void (again = true);
+      busy = true;
+      do {
+        again = false;
+        phase("observe");
+        say.textContent = why;
+        await wait(1100);
+        phase("compare");
+        const found = wrong();
+        say.textContent = found.length > 1 ? `${found[0]} And ${found.length - 1} more like it.` : (found[0] ?? "What exists is already what you asked for.");
+        await wait(1700);
+        phase("act");
+        const did = reconcile(spec, cluster);
+        draw();
+        say.textContent = did.length ? `Fixed: ${did.map((e) => e.split(": ")[1].replace(/ shop-\w+/, "")).join(", ")}.` : found.length ? "Fixed: autoscaler deleted." : spec.autoscaling ? "Nothing to do. With an autoscaler, the number of copies is its business, so the operator leaves it alone." : "Nothing to do.";
+        await wait(1500);
+      } while (again);
+      phase("");
+      say.textContent = "What exists is what you asked for. Change either side and watch.";
+      busy = false;
+    };
+    const touch = (line: string) => {
+      why = line;
+      draw();
+      loop();
     };
 
-    const run = () => {
-      queued = 0;
-      const events = reconcile(spec(), cluster);
-      events.forEach(write);
-      draw();
+    for (const el of items) {
+      const kind = el.dataset.object as Kind;
+      const lines = root.querySelectorAll(`[data-yaml] [data-for="${kind}"]`);
+      const link = (on: boolean) => lines.forEach((l) => l.classList.toggle("is-linked", on));
+      el.addEventListener("pointerenter", () => link(true));
+      el.addEventListener("pointerleave", () => link(false));
+      el.querySelector("[data-delete]")!.addEventListener("click", () => {
+        delete cluster[kind];
+        touch(`Somebody deleted the ${names[kind]}. The operator hears about it at once.`);
+      });
+      el.querySelector("[data-change]")!.addEventListener("click", () => {
+        change[kind]();
+        touch(`Somebody changed the ${names[kind]} by hand. The operator hears about it at once.`);
+      });
+    }
+    const edit = (what: () => void) => () => {
+      what();
+      touch("You changed the WebApp. The operator hears about it at once.");
     };
-    const queue = () => {
-      draw();
-      if (!queued) queued = window.setTimeout(run, 1100);
-    };
-    const touched = (line: string) => { write(line); queue(); };
-    [replicas, port, auto].forEach((el) => el.addEventListener("input", queue));
-    run();
+    find("[data-less]").addEventListener("click", edit(() => (spec.replicas -= 1)));
+    find("[data-more]").addEventListener("click", edit(() => (spec.replicas += 1)));
+    find("[data-swap]").addEventListener("click", edit(() => (spec.port = spec.port === 8080 ? 3000 : 8080)));
+    root.querySelectorAll("[data-auto]").forEach((b) => b.addEventListener("click", edit(() => (spec.autoscaling = !spec.autoscaling))));
+    draw();
+    // The first time it is seen, it starts from an empty cluster.
+    new IntersectionObserver((seen, watcher) => {
+      if (!seen.some((e) => e.isIntersecting)) return;
+      watcher.disconnect();
+      if (!busy) touch("A new WebApp called shop. Nothing exists for it yet.");
+    }, { threshold: 0.5 }).observe(root.querySelector(".loop")!);
   }
 </script>

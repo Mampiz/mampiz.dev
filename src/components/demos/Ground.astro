@@ -1,211 +1,127 @@
 ---
-import Tower from "../games/Tower.astro";
-import { OWNERS, WAVES } from "../../lib/demos/waves";
-const things = [
-  { id: "replicas", name: "status-api", edit: "Scale it to 3" },
-  { id: "image", name: "hello", edit: "Change its image" },
-  { id: "subnet", name: "A subnet", edit: "Edit its tags" },
-] as const;
+/** The platform as the layers it is made of, and three questions to ask it. */
+import { WAVES } from "../../lib/demos/waves";
 ---
 
 <div class="demo" data-demo="ground">
-  <Tower />
-  <details class="hood">
-    <summary>For Kubernetes people: the full controls</summary>
   <div class="demo-part">
-    <p class="demo-title">Each floor stands on the one below</p>
-    <p class="text-sm text-mute">Click any piece to break it, and again to fix it.</p>
-    <div class="tower">
-      <ol class="floors" data-waves>
-        {WAVES.map((apps) => <li>{apps.map((app) => <button type="button" data-app={app}>{app}</button>)}</li>)}
-      </ol>
-      <p class="ground-floor">The cluster, built by Terraform</p>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="btn btn-small" data-ask="build" aria-pressed="false">How is it built?</button>
+      <button type="button" class="btn btn-small" data-ask="fail" aria-pressed="false">What if one piece fails?</button>
+      <button type="button" class="btn btn-small" data-ask="edit" aria-pressed="false">What if somebody edits it?</button>
     </div>
-    <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <button type="button" class="btn btn-small btn-primary" data-empty>Knock it all down</button>
-      <p class="min-h-[2.9em] flex-1 basis-[14rem] content-center text-dim" data-state aria-live="polite"></p>
-    </div>
-  </div>
-  <div class="demo-part">
-    <p class="demo-title">Now change something by hand</p>
-    <ul class="mt-1 divide-y">
-      {things.map((t) => (
-        <li class="owned" data-thing={t.id}>
-          <span><b>{t.name}</b><small data-now></small></span>
-          <button type="button" class="btn btn-small" data-edit aria-label={`${t.name}: ${t.edit}`}>{t.edit}</button>
-          {!OWNERS[t.id].heals && <button type="button" class="btn btn-small" data-plan>Run a plan</button>}
-        </li>
-      ))}
+    <p class="say mt-4" data-say aria-live="polite">Every piece of the platform, from the ground up. Click one to see what it does, or ask a question.</p>
+    <ul class="hand" data-edits hidden>
+      <li><b>The copies of a service</b><span>Argo CD puts them back, in under 2 seconds</span></li>
+      <li><b>The image of a WebApp</b><span>webapp-operator puts it back</span></li>
+      <li><b>A subnet of the network</b><span>Nobody notices until somebody runs a plan</span></li>
     </ul>
-    <p class="demo-title mb-2 mt-4">What happened, newest first</p>
-    <ol class="demo-log" data-log aria-live="polite"></ol>
   </div>
-  </details>
+  <div class="layers">
+    <ol data-layers>
+      {WAVES.map((w, i) => (
+        <li data-wave={i}><span class="nth">Wave {i}</span><div>{w.apps.map((a) => <button type="button" data-app={a.id}>{a.id}</button>)}</div></li>
+      ))}
+    </ol>
+    <div class="owner argo" data-owner="argo"><b>Argo CD</b> installs everything above, reading it from Git</div>
+    <div class="owner terra" data-owner="terraform"><b>Terraform</b> creates the network, the cluster and Argo CD</div>
+  </div>
 </div>
 
 <style is:global>
-  .tower { margin-top: 1rem; }
-  .floors { display: flex; flex-direction: column-reverse; gap: 5px; min-height: 14.5rem; }
-  .floors li { display: flex; gap: 5px; }
-  .floors button { flex: 1 1 0; min-width: 0; min-height: 2.15rem; padding: 0.2rem 0.4rem; border: 1.5px solid var(--c-text); border-radius: 3px; background: var(--c-accent); color: var(--c-accent-ink); font-size: 0.9063rem; font-weight: 550; line-height: 1.15; overflow-wrap: anywhere; }
-  .floors button:hover { background: var(--c-accent-soft); color: var(--c-text); }
-  .floors .is-missing { background: none; border: 1.5px dashed var(--c-mute); color: var(--c-mute); font-weight: 400; }
-  .floors .is-syncing { background: repeating-linear-gradient(45deg, var(--c-accent-soft) 0 8px, var(--c-surface) 8px 16px); color: var(--c-text); }
-  .floors .is-stuck, .floors .is-stuck:hover { background: var(--c-surface); border-color: var(--c-bad); color: var(--c-bad); }
-  .ground-floor { margin-top: 5px; padding: 0.45rem; border-radius: 3px; background: var(--c-text); color: var(--c-bg); text-align: center; font-size: 0.9063rem; font-weight: 600; }
-  .owned { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; min-height: 3.6rem; padding-block: 0.5rem; }
-  .owned > span { flex: 1 1 11rem; }
-  .owned b { font-weight: 600; }
-  .owned small { display: block; font-size: 0.875rem; color: var(--c-mute); }
-  .owned.is-drift small { color: var(--c-bad); font-weight: 600; }
-  @media (max-width: 479px) { .owned > span { flex-basis: 100%; } .floors button { font-size: 0.8125rem; } }
+  .layers { display: grid; gap: 5px; padding: clamp(1rem, 2.2vw, 1.5rem); border-top: 1px solid var(--c-line); background: var(--c-surface-2); }
+  .layers ol { display: flex; flex-direction: column-reverse; gap: 5px; }
+  .layers li { display: grid; grid-template-columns: 4rem 1fr; align-items: center; }
+  .layers li > div { display: flex; gap: 5px; }
+  .nth { font-size: 0.875rem; color: var(--c-mute); }
+  .layers button { flex: 1 1 0; min-width: 0; min-height: 2.5rem; padding: 0.2rem 0.35rem; border: 1.5px solid var(--c-text); border-radius: 4px; background: var(--c-accent); color: var(--c-accent-ink); font-size: 0.9063rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+  .layers button:hover { background: var(--c-accent-soft); color: var(--c-text); }
+  .layers .is-away button { border: 1.5px dashed var(--c-mute); background: none; color: var(--c-mute); font-weight: 400; }
+  .layers .is-now button { box-shadow: 0 0 0 3px var(--c-accent-soft), 0 0 0 4.5px var(--c-text); }
+  .layers button.is-picked { box-shadow: 0 0 0 3px var(--c-surface), 0 0 0 5px var(--c-text); }
+  .layers button.is-failed { border: 1.5px solid var(--c-bad); background: var(--c-surface); color: var(--c-bad); }
+  .owner { padding: 0.55rem 0.8rem; border: 1.5px solid var(--c-text); border-radius: 4px; background: var(--c-surface); font-size: 0.9063rem; line-height: 1.3; }
+  .terra { background: var(--c-text); color: var(--c-bg); }
+  .hand { display: grid; gap: 0.5rem; margin-top: 0.8rem; }
+  .hand[hidden] { display: none; }
+  .hand li { display: grid; gap: 0 1rem; }
+  .hand b { font-weight: 600; }
+  .hand span { color: var(--c-dim); }
+  .hand li:last-child span { color: var(--c-bad); }
+  [data-ask][aria-pressed="true"] { background: var(--c-accent); color: var(--c-accent-ink); }
+  @media (min-width: 560px) { .hand li { grid-template-columns: 13rem 1fr; } }
+  @media (max-width: 479px) { .layers li { grid-template-columns: 1fr; } .nth { font-size: 0.8125rem; } .layers button { font-size: 0.8125rem; } }
   @media (prefers-reduced-motion: no-preference) {
-    .floors .is-syncing { animation: arrive 0.45s cubic-bezier(0.3, 0, 0.3, 1.3); }
-    .floors .is-stuck { animation: wobble 0.4s; }
-    .floors.is-falling button { animation: collapse 0.5s ease-in both; animation-delay: calc(var(--n) * 45ms); }
-    @keyframes arrive { from { opacity: 0; transform: translateY(-2.5rem); } }
-    @keyframes wobble { 25% { transform: rotate(-1.5deg); } 60% { transform: rotate(1.2deg); } }
-    @keyframes collapse { to { opacity: 0; transform: translateY(4rem) rotate(var(--tilt)); } }
+    .layers .is-now button { animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
+    @keyframes rise { from { transform: translateY(0.8rem); opacity: 0.3; } }
   }
 </style>
 
 <script>
-  import { advance, empty, OWNERS, plan, settled, WAVES, type Cluster, type Thing } from "../../lib/demos/waves";
+  import { WAVES } from "../../lib/demos/waves";
 
   const root = document.querySelector<HTMLElement>('[data-demo="ground"]');
   if (root) {
     const find = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
-    const [state, log, floors, knock] = [find("[data-state]"), find("[data-log]"), find("[data-waves]"), find<HTMLButtonElement>("[data-empty]")];
+    const [say, edits] = [find("[data-say]"), find("[data-edits]")];
+    const layers = [...root.querySelectorAll<HTMLElement>("[data-wave]")];
     const pieces = [...root.querySelectorAll<HTMLButtonElement>("[data-app]")];
-    const text: Record<Thing, [string, string]> = {
-      replicas: ["1 replica, as Git says", "3 replicas, and Git says 1"],
-      image: ["The image in its WebApp", "Another image, not the one in its WebApp"],
-      subnet: ["Tags as Terraform wrote them", "Tags nobody wrote down"],
-    };
-    const drifted: Record<Thing, boolean> = { replicas: false, image: false, subnet: false };
-    const broken = new Set<string>();
-    const calm = matchMedia("(prefers-reduced-motion: reduce)");
-    let cluster: Cluster = Object.fromEntries(WAVES.flat().map((app) => [app, "healthy"]));
-    let planned = false;
+    const asks = [...root.querySelectorAll<HTMLButtonElement>("[data-ask]")];
+    let mode = "";
     let timer = 0;
-    pieces.forEach((el, i) => {
-      el.style.setProperty("--n", String(pieces.length - i));
-      el.style.setProperty("--tilt", `${(i % 2 ? 1 : -1) * (6 + ((i * 7) % 9))}deg`);
-    });
 
-    const write = (line: string) => {
-      log.prepend(Object.assign(document.createElement("li"), { textContent: line }));
-      while (log.children.length > 5) log.lastElementChild!.remove();
+    const clear = () => {
+      clearTimeout(timer);
+      layers.forEach((l) => (l.className = ""));
+      pieces.forEach((p) => (p.className = ""));
+      edits.hidden = true;
     };
-    const story = () => {
-      const stuck = WAVES.flat().filter((app) => cluster[app] === "stuck");
-      if (settled(cluster)) return "Everything in Git is running.";
-      if (!stuck.length) return "Each floor waits until the one below is healthy.";
-      const waiting = Object.values(cluster).includes("missing");
-      return `${stuck.join(" and ")} ${stuck.length > 1 ? "are" : "is"} broken. ${waiting ? "Nothing above can start until that is fixed." : "What was already running stays up."}`;
+    const ask = (id: string) => {
+      clear();
+      mode = id;
+      asks.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ask === id)));
     };
-    const draw = () => {
-      for (const el of pieces) {
-        const status = cluster[el.dataset.app!];
-        if (el.className !== `is-${status}`) el.className = `is-${status}`;
-        el.setAttribute("aria-label", `${el.dataset.app}, ${status === "stuck" ? "broken" : status}`);
-        el.setAttribute("aria-pressed", String(broken.has(el.dataset.app!)));
-      }
-      const line = story();
-      if (state.textContent !== line) state.textContent = line;
-      root.querySelectorAll<HTMLElement>("[data-thing]").forEach((row) => {
-        const id = row.dataset.thing as Thing;
-        const { owner, needs, by } = OWNERS[id];
-        const there = !needs || cluster[needs] === "healthy" || cluster[needs] === "stuck";
-        const orphan = by && broken.has(by) ? ", which is broken" : "";
-        row.classList.toggle("is-drift", there && drifted[id]);
-        row.querySelector("[data-now]")!.textContent = there ? `${text[id][Number(drifted[id])]}. Owned by ${owner}${orphan}.` : "Not in the cluster yet";
-        row.querySelector<HTMLButtonElement>("[data-edit]")!.disabled = !there || drifted[id];
-        const run = row.querySelector("[data-plan]");
-        if (run) run.textContent = planned && drifted[id] ? "Apply it" : "Run a plan";
-      });
+    /** Each layer comes with the reason why it could not come sooner. */
+    const build = (at: number) => {
+      layers.forEach((l, i) => (l.className = i > at ? "is-away" : i === at ? "is-now" : ""));
+      say.textContent = at < 0 ? "Terraform has made an empty cluster and put Argo CD in it. From here on, nobody types anything." : WAVES[at].why;
+      if (at < WAVES.length - 1) timer = window.setTimeout(() => build(at + 1), at < 0 ? 3000 : 3600);
+      else
+        timer = window.setTimeout(() => {
+          ask("");
+          say.textContent = "Done, in 3.5 to 5 minutes for real. A wave starts only when the one below is healthy.";
+        }, 3600);
     };
-    const tick = () => {
-      const before = JSON.stringify(cluster);
-      cluster = advance(cluster, broken);
-      draw();
-      if (settled(cluster)) write("argo cd: all applications healthy and synced");
-      // Nothing moved, so nothing will until somebody fixes the broken floor.
-      if (settled(cluster) || JSON.stringify(cluster) === before) {
-        clearInterval(timer);
-        timer = 0;
-      }
+    const fail = (id: string) => {
+      const at = WAVES.findIndex((w) => w.apps.some((a) => a.id === id));
+      layers.forEach((l, i) => (l.className = i > at ? "is-away" : ""));
+      pieces.forEach((p) => (p.className = p.dataset.app === id ? "is-failed" : ""));
+      const lost = WAVES.slice(at + 1).flatMap((w) => w.apps).length;
+      say.textContent = lost
+        ? `If ${id} never gets healthy, the build stops there and the ${lost === 1 ? "piece" : `${lost} pieces`} above never ${lost === 1 ? "starts" : "start"}. A platform that stops is easier to fix than one that is half broken. Try another.`
+        : `If ${id} fail, nothing else is affected, because nothing stands on them. Try another.`;
     };
-    const sync = () => {
-      if (!timer) timer = window.setInterval(tick, 550);
-    };
-    /** Whoever owns a thing repairs it, if the owner is still working. */
-    const heal = (id: Thing) =>
-      setTimeout(() => {
-        const { owner, by } = OWNERS[id];
-        if (!drifted[id] || (by && broken.has(by))) return;
-        drifted[id] = false;
-        write(`${owner.toLowerCase()}: put ${id === "image" ? "hello" : "status-api"} back`);
-        draw();
-      }, 1300);
-
-    knock.addEventListener("click", () => {
-      if (knock.dataset.busy) return;
-      knock.dataset.busy = "1";
-      clearInterval(timer);
-      timer = 0;
-      write("you: knocked the whole platform down");
-      floors.classList.add("is-falling");
-      setTimeout(() => {
-        floors.classList.remove("is-falling");
-        delete knock.dataset.busy;
-        cluster = empty();
-        drifted.replicas = drifted.image = false;
-        draw();
-        sync();
-      }, calm.matches ? 0 : 1000);
-    });
-    pieces.forEach((el) =>
-      el.addEventListener("click", () => {
-        const app = el.dataset.app!;
-        if (knock.dataset.busy) return;
-        if (broken.delete(app)) {
-          write(`you: fixed ${app}`);
-          sync();
-          if (OWNERS.image.by === app && drifted.image) heal("image");
-        } else {
-          broken.add(app);
-          if (cluster[app] !== "missing") cluster = { ...cluster, [app]: "stuck" };
-          write(`you: broke ${app}`);
+    asks.forEach((b) =>
+      b.addEventListener("click", () => {
+        const id = b.dataset.ask!;
+        ask(id);
+        if (id === "build") build(-1);
+        if (id === "fail") fail("cert-manager");
+        if (id === "edit") {
+          edits.hidden = false;
+          say.textContent = "It depends on who looks after that part. Two of the three keep looking at the cluster all the time. Terraform only looks when somebody runs it.";
         }
-        draw();
       }),
     );
-    root.querySelectorAll<HTMLElement>("[data-thing]").forEach((row) => {
-      const id = row.dataset.thing as Thing;
-      const { heals, by } = OWNERS[id];
-      const name = row.querySelector("b")!.textContent!;
-      row.querySelector("[data-edit]")!.addEventListener("click", () => {
-        drifted[id] = true;
-        planned = false;
-        write(`you: changed ${id === "subnet" ? "a subnet" : name} by hand`);
-        draw();
-        if (heals) heal(id);
-        if (!heals || (by && broken.has(by)))
-          setTimeout(() => drifted[id] && !planned && write(heals ? `nobody repairs it: ${by} is broken` : "nobody noticed: Terraform only looks when somebody runs it"), 1600);
-      });
-      row.querySelector("[data-plan]")?.addEventListener("click", () => {
-        if (planned && drifted[id]) {
-          drifted[id] = planned = false;
-          write("terraform: 1 changed, applied by a person");
-        } else {
-          planned = drifted[id];
-          write(`terraform: ${plan(drifted[id])}`);
-        }
-        draw();
-      });
-    });
-    draw();
-    write("argo cd: all applications healthy and synced");
+    pieces.forEach((p) =>
+      p.addEventListener("click", () => {
+        const id = p.dataset.app!;
+        if (mode === "fail") return fail(id);
+        ask("");
+        p.classList.add("is-picked");
+        const { what } = WAVES.flatMap((w) => w.apps).find((a) => a.id === id)!;
+        say.textContent = `${id} ${what}.`;
+      }),
+    );
   }
 </script>

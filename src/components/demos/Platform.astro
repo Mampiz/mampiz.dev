@@ -1,175 +1,155 @@
 ---
-import Desks from "../games/Desks.astro";
-import Pod from "./Pod.astro";
-const stops = ["Your form", "GitHub", "The cluster", "The catalog"];
+/** One form on the left, and everything it leaves behind, in the order it happens. */
+const files = [
+  ["main.go", "the service, with health checks"],
+  ["main_test.go", "its first tests"],
+  ["metrics.go", "numbers for Prometheus"],
+  ["Dockerfile", "how to pack it"],
+  [".github/workflows/ci.yml", "publishes every change"],
+  ["docs/", "how to run it"],
+  ["webapp.yaml", "what the cluster should run"],
+];
 ---
 
 <form class="demo" data-demo="platform" novalidate>
-  <Desks />
-  <details class="hood">
-    <summary>For Kubernetes people: the full controls</summary>
-  <div class="demo-part grid gap-4">
-    <div class="grid gap-4 sm:grid-cols-2">
-      <label class="field content-start">
-        Service name
+  <div class="demo-part">
+    <div class="flex flex-wrap items-end gap-3">
+      <label class="field min-w-[11rem] flex-1">Name of the service
         <input name="name" value="shop-api" autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="p-name" />
-        <span id="p-name" class="text-sm text-[var(--c-bad)]" data-problem="name"></span>
       </label>
-      <label class="field content-start">
-        Container image
-        <input name="image" value="nginx:1.27-alpine" autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="p-image" />
-        <span id="p-image" class="text-sm text-[var(--c-bad)]" data-problem="image"></span>
-      </label>
+      <button class="btn btn-primary" data-create>Create it</button>
     </div>
-    <label class="check"><input type="checkbox" name="broken" checked /> Cut the cable to the cluster</label>
-    <div class="flex flex-wrap gap-2">
-      <button class="btn btn-primary" data-create>Create service</button>
-      <button type="button" class="btn" data-dice>Pick another name</button>
-    </div>
+    <p id="p-name" class="say mt-4" data-say aria-live="polite">This form is all a developer sees. Press the button to see what it does for them.</p>
   </div>
-  <div class="demo-part">
-    <ol class="line" data-line>{stops.map((s) => <li><i></i><span>{s}</span></li>)}</ol>
-    <p class="demo-title mt-4" data-status aria-live="polite">The cable is cut, so this will fail halfway. Try it</p>
-    <ol class="mt-1 min-h-[6.2rem] text-dim" data-lines></ol>
+  <div class="yard-map">
+    <section data-spot="github">
+      <h4>GitHub <span data-tag>empty</span></h4>
+      <ul class="files">{files.map(([f, why]) => <li><code>{f}</code><span>{why}</span></li>)}</ul>
+    </section>
+    <section data-spot="cluster">
+      <h4>Kubernetes <span data-tag>empty</span></h4>
+      <ul class="files">
+        <li><code>WebApp</code><span>one short resource, sent by the platform</span></li>
+        <li><code>Deployment</code><span>made from it by webapp-operator</span></li>
+        <li><code>Service</code><span>its address, made the same way</span></li>
+      </ul>
+      <label class="check"><input type="checkbox" name="down" /> Pretend it is down</label>
+    </section>
+    <section data-spot="catalog">
+      <h4>Catalog <span data-tag>empty</span></h4>
+      <ul class="files"><li><code data-entry>shop-api</code><span>a page with its owner, its docs and what is running right now</span></li></ul>
+    </section>
   </div>
-  <div class="demo-part">
-    <p class="demo-title">Your services</p>
-    <p class="text-sm text-mute" data-hint>Each one gets a block. Empty so far.</p>
-    <div class="street mt-2" data-street></div>
-    <template data-block><button type="button" class="pod"><Pod /><small></small></button></template>
-  </div>
-  </details>
 </form>
 
 <style is:global>
-  .pod { display: block; border-radius: 5px; }
-  .pod svg { display: block; width: 100%; max-width: 5.4rem; }
-  .pod path { stroke: var(--c-draw); stroke-width: 2; stroke-linejoin: round; }
-  .pod .roof { fill: var(--c-accent); }
-  .pod .left { fill: var(--c-accent-lit); }
-  .pod .front { fill: var(--c-accent-deep); }
-  .pod .right, .pod .yard { fill: var(--c-accent-dark); }
-  .pod .garden { fill: var(--c-garden); }
-  .pod:hover .roof { fill: var(--c-accent-soft); }
-  .pod.is-gone { pointer-events: none; }
-  .pod.is-gone path { fill: transparent; stroke: var(--c-accent-deep); stroke-dasharray: 6 6; }
-  .pod.is-gone .left, .pod.is-gone .front, .pod.is-gone .right, .pod.is-gone .yard, .pod.is-gone .garden { opacity: 0; }
-  @media (prefers-reduced-motion: no-preference) {
-    .pod:not(.is-gone) svg { animation: pod-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
-    @keyframes pod-in { from { opacity: 0; transform: translateY(10px); } }
+  .yard-map { display: grid; gap: 0.8rem; padding: clamp(1rem, 2.2vw, 1.5rem); border-top: 1px solid var(--c-line); background: var(--c-surface-2); }
+  .yard-map section { position: relative; min-width: 0; padding: 0.75rem 0.9rem; border: 1.5px dashed var(--c-mute); border-radius: 6px; background: var(--c-surface); }
+  .yard-map h4 { display: flex; justify-content: space-between; gap: 1rem; font-weight: 650; }
+  .yard-map h4 span { font-size: 0.875rem; font-weight: 500; color: var(--c-mute); }
+  .yard-map .is-now { border: 1.5px solid var(--c-text); box-shadow: 0 0 0 3px var(--c-accent); }
+  .yard-map .is-done { border: 1.5px solid var(--c-text); }
+  .yard-map .is-done h4 span { color: var(--c-ok); font-weight: 600; }
+  .yard-map .is-bad { border: 1.5px solid var(--c-bad); }
+  .yard-map .is-bad h4 span { color: var(--c-bad); font-weight: 600; }
+  .files { display: grid; gap: 0.45rem; margin-top: 0.6rem; font-size: 0.875rem; line-height: 1.35; }
+  .files li { position: relative; padding-left: 1.2rem; opacity: 0.5; }
+  .files li::before { content: ""; position: absolute; left: 0; top: 0.28rem; width: 0.65rem; height: 0.65rem; border: 1.5px dashed var(--c-mute); border-radius: 2px; }
+  .files li.is-in { opacity: 1; }
+  .files li.is-in::before { border: 1.5px solid var(--c-text); background: var(--c-accent); }
+  .files code { margin-right: 0.6rem; font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 700; overflow-wrap: anywhere; }
+  .files span { color: var(--c-dim); }
+  .yard-map .check { margin-top: 0.3rem; font-size: 0.9063rem; }
+  @media (min-width: 560px) {
+    .yard-map { grid-template-columns: 1fr 1fr; }
+    .yard-map [data-spot="github"] { grid-row: span 2; }
+    .yard-map [data-spot="github"] li { display: grid; }
   }
-  .line { display: grid; grid-template-columns: repeat(4, 1fr); }
-  .line li { position: relative; display: grid; justify-items: center; gap: 0.4rem; text-align: center; font-size: 0.875rem; line-height: 1.2; }
-  .line li + li::before { content: ""; position: absolute; top: 0.72rem; right: 50%; width: 100%; border-top: 3px dashed var(--c-line); }
-  .line i { position: relative; z-index: 1; width: 1.6rem; height: 1.6rem; border: 2px solid var(--c-text); border-radius: 5px; background: var(--c-surface); }
-  .line .is-done i { background: var(--c-accent); }
-  .line .is-done + .is-done::before { border-top: 3px solid var(--c-text); }
-  .line .is-here i { background: var(--c-text); }
-  .line .is-kept i { background: repeating-linear-gradient(45deg, var(--c-accent) 0 4px, var(--c-surface) 4px 8px); }
-  .line .is-cut i { border-color: var(--c-bad); background: linear-gradient(45deg, transparent 44%, var(--c-bad) 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, var(--c-bad) 44% 56%, transparent 56%), var(--c-surface); }
-  .line .is-cut span { color: var(--c-bad); font-weight: 600; }
-  .street { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); gap: 0.5rem; min-height: 6.4rem; align-content: start; }
-  .street .pod { text-align: center; cursor: default; }
-  .street .pod svg { margin-inline: auto; }
-  .street .pod small { display: block; font-size: 0.8125rem; line-height: 1.25; overflow-wrap: anywhere; }
-  .street .pod.is-gone { pointer-events: auto; cursor: pointer; }
-  .street .pod.is-gone small { font-weight: 600; text-decoration: underline; text-decoration-color: var(--c-accent-deep); text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
   @media (prefers-reduced-motion: no-preference) {
-    .line .is-here i { animation: beat 0.4s infinite alternate; }
-    .line .is-cut i { animation: wobble 0.4s; }
-    @keyframes beat { to { transform: scale(1.25); } }
+    .files li { transition: opacity 0.25s; }
   }
 </style>
 
 <script>
-  import { scaffold, type Outcome, type World } from "../../lib/demos/scaffold";
+  import { scaffold, type World } from "../../lib/demos/scaffold";
 
   const form = document.querySelector<HTMLFormElement>('[data-demo="platform"]');
   if (form) {
     const world: World = { repos: new Map(), apps: new Map() };
-    const el = <T extends HTMLElement>(s: string) => form.querySelector<T>(s)!;
-    const input = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
-    const stops = [...form.querySelectorAll<HTMLElement>("[data-line] li")];
-    const [status, lines, street, create] = [el("[data-status]"), el("[data-lines]"), el("[data-street]"), el<HTMLButtonElement>("[data-create]")];
-    const mould = el("[data-block]") as unknown as HTMLTemplateElement;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)");
-    const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, calm.matches ? 0 : ms));
-    const names = ["gracia-web", "sants-queue", "raval-search", "poblenou-jobs", "born-tickets", "sarria-mail", "horta-reports", "shop-api"];
+    const find = <T extends HTMLElement>(s: string) => form.querySelector<T>(s)!;
+    const [name, down] = ["name", "down"].map((n) => form.elements.namedItem(n) as HTMLInputElement);
+    const [say, create] = [find("[data-say]"), find<HTMLButtonElement>("[data-create]")];
+    const spots = [...form.querySelectorAll<HTMLElement>("[data-spot]")];
+    const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
     let busy = false;
 
-    const add = (text: string) => lines.append(Object.assign(document.createElement("li"), { textContent: text }));
-    const verdict: Record<Outcome["status"], string> = {
-      201: "201 Created. The service is running",
-      207: "207 Multi-Status. Half done, and safe to send again",
-      400: "400 Bad Request. Nothing was created",
+    const mark = (id: string, state: string, tag: string) => {
+      const el = find(`[data-spot="${id}"]`);
+      el.className = state;
+      el.querySelector("[data-tag]")!.textContent = tag;
+      return el;
     };
-    const drawStreet = () => {
-      for (const [name, state] of world.repos) {
-        let block = street.querySelector<HTMLButtonElement>(`[data-name="${name}"]`);
-        if (!block) {
-          block = mould.content.firstElementChild!.cloneNode(true) as HTMLButtonElement;
-          block.dataset.name = name;
-          block.addEventListener("click", () => {
-            if (!block!.classList.contains("is-gone") || busy) return;
-            input("name").value = name;
-            input("broken").checked = false;
-            form.requestSubmit(create);
-          });
-          street.append(block);
-        }
-        const waiting = state === "incomplete";
-        block.classList.toggle("is-gone", waiting);
-        block.querySelector("small")!.textContent = waiting ? `Finish ${name}` : name;
-        block.setAttribute("aria-label", waiting ? `Finish ${name}` : `${name}, running`);
+    const fill = async (id: string, each: number) => {
+      for (const li of form.querySelectorAll(`[data-spot="${id}"] li`)) {
+        li.classList.add("is-in");
+        await wait(each);
       }
-      // Keep one street of them. The oldest finished ones make room.
-      while (street.children.length > 8) {
-        const old = street.firstElementChild as HTMLElement;
-        world.repos.delete(old.dataset.name!);
-        world.apps.delete(old.dataset.name!);
-        old.remove();
-      }
-      const half = [...world.repos.values()].filter((s) => s === "incomplete").length;
-      el("[data-hint]").textContent = half ? "The dashed one has a repository and nothing running. Click it to finish." : "Each block is a repository with something running in it.";
     };
+    /** What is on screen always belongs to the name in the form. */
+    const clean = () => {
+      spots.forEach((s) => mark(s.dataset.spot!, "", "empty"));
+      form.querySelectorAll(".files li").forEach((li) => li.classList.remove("is-in"));
+      create.textContent = "Create it";
+      find("[data-entry]").textContent = name.value || "your service";
+    };
+    name.addEventListener("input", () => !busy && clean());
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (busy) return;
-      const up = !input("broken").checked;
-      const out = scaffold({ name: input("name").value, image: input("image").value }, world, up);
-      for (const key of ["name", "image"] as const) {
-        el(`[data-problem="${key}"]`).textContent = out.problems[key] ?? "";
-        input(key).setAttribute("aria-invalid", String(Boolean(out.problems[key])));
-      }
-      lines.replaceChildren();
-      stops.forEach((s) => (s.className = ""));
+      const up = !down.checked;
+      const known = world.repos.get(name.value);
+      const out = scaffold({ name: name.value, image: "nginx:1.27-alpine" }, world, up);
+      name.setAttribute("aria-invalid", String(out.status === 400));
       if (out.status === 400) {
-        stops[0].className = "is-cut";
-        status.textContent = verdict[400];
+        say.textContent = `${out.problems.name} The platform checks this before it touches anything.`;
         return;
       }
+      if (known !== "incomplete") clean();
       busy = true;
-      status.textContent = "On its way";
-      for (let i = 0; i < stops.length; i++) {
-        stops[i].className = "is-here";
-        await wait(420);
-        const cut = i === 2 && !up;
-        // A repository that was already there is reused, not made again.
-        stops[i].className = cut ? "is-cut" : i === 1 && out.lines[0].includes("already") ? "is-done is-kept" : "is-done";
-        if (i) add(out.lines[i - 1]);
-        if (cut) break;
+      name.readOnly = true;
+      mark("github", "is-now", known ? "already there" : "creating");
+      say.textContent = known
+        ? "The repository already exists, so the platform reuses it. It never makes a second one."
+        : "First, a repository. It is not empty: it comes with a service that works, its tests and its pipeline.";
+      await fill("github", known ? 0 : 420);
+      await wait(1500);
+      mark("github", "is-done", "ready");
+      if (!up) {
+        mark("cluster", "is-bad", "no answer");
+        say.textContent = "The cluster does not answer. The platform keeps the repository, marks it as incomplete and says so, because deleting code is worse than leaving a job half done. Bring the cluster back and send it again.";
+        create.textContent = "Send it again";
+      } else {
+        mark("cluster", "is-now", "applying");
+        say.textContent = "Then, one short resource for the cluster. webapp-operator, the first project on this page, turns it into a running service.";
+        await fill("cluster", 700);
+        await wait(1500);
+        mark("cluster", "is-done", "running");
+        mark("catalog", "is-now", "registering");
+        say.textContent = "Last, a page in the catalog, so the rest of the company can find it.";
+        await fill("catalog", 1800);
+        mark("catalog", "is-done", "listed");
+        say.textContent = `${name.value} is running, and nobody had to know how any of this works. Now pretend the cluster is down, and create another.`;
+        create.textContent = "Create it";
       }
-      status.textContent = verdict[out.status];
-      drawStreet();
-      // The next thing worth trying is the retry, so clear the way for it.
-      if (out.status === 207) input("broken").checked = false;
-      busy = false;
+      name.readOnly = busy = false;
     });
-    el("[data-dice]").addEventListener("click", () => {
-      const free = names.filter((n) => !world.repos.has(n) && n !== input("name").value);
-      const from = free.length ? free : names;
-      input("name").value = from[Math.floor(Math.random() * from.length)];
+    down.addEventListener("change", () => {
+      if (busy || world.repos.get(name.value) !== "managed" || !down.checked) return;
+      // A fresh name, so the next press shows the failure from the start.
+      const next = ["cart-api", "mail-api", "search-api", "stock-api"].find((n) => !world.repos.has(n));
+      if (next) name.value = next;
+      clean();
     });
   }
 </script>

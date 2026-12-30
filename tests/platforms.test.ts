@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { RULES, Serving } from "../src/lib/demos/serving.ts";
 import { admit } from "../src/lib/demos/provenance.ts";
 import { deal, fooled, VISITORS, WANT } from "../src/lib/demos/door.ts";
-import { advance, empty, settled, WAVES } from "../src/lib/demos/waves.ts";
+import { WAVES } from "../src/lib/demos/waves.ts";
 
 test("forty requests at zero replicas are all answered, on at most three GPUs", () => {
   const s = new Serving();
@@ -36,33 +36,13 @@ test("the clock does not depend on how it is stepped", () => {
   assert.equal(a.answered, b.answered);
 });
 
-test("every wave waits for the one before", () => {
-  let c = empty();
-  for (let i = 0; i < 40 && !settled(c); i++) {
-    c = advance(c);
-    const started = WAVES.findLastIndex((w) => w.some((app) => c[app] !== "missing"));
-    for (const wave of WAVES.slice(0, started)) for (const app of wave) assert.equal(c[app], "healthy");
-  }
-  assert.ok(settled(c));
-});
-
-test("breaking one piece of a running platform leaves the rest alone", () => {
-  let c = empty();
-  while (!settled(c)) c = advance(c);
-  c = { ...c, "webapp-operator": "stuck" };
-  c = advance(c, new Set(["webapp-operator"]));
-  assert.equal(c.workloads, "healthy");
-  assert.ok(settled(advance(c)));
-});
-
-test("a broken cert-manager stops every later wave until it is fixed", () => {
-  let c = empty();
-  for (let i = 0; i < 20; i++) c = advance(c, new Set(["cert-manager"]));
-  assert.equal(c["cert-manager"], "stuck");
-  assert.equal(c["metrics-server"], "healthy");
-  assert.equal(c["secret-store"], "missing");
-  for (let i = 0; i < 20; i++) c = advance(c);
-  assert.ok(settled(c));
+test("the platform has ten pieces in six waves, each with its reason", () => {
+  const apps = WAVES.flatMap((w) => w.apps);
+  assert.equal(WAVES.length, 6);
+  assert.equal(new Set(apps.map((a) => a.id)).size, 10);
+  for (const w of WAVES) assert.match(w.why, /\.$/);
+  // They are read as "<name> <what>.", so no capital and no full stop.
+  for (const a of apps) assert.match(a.what, /^[a-z].*[^.]$/);
 });
 
 test("a shift at the door has two good images, and a signature alone lets four bad ones in", () => {

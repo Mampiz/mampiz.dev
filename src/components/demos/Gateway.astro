@@ -76,6 +76,7 @@ const providers = [
   @media (prefers-reduced-motion: no-preference) {
     .wires .switch { transition: transform 0.25s; }
     .tap.is-hit > svg { animation: wobble 0.3s; }
+    @keyframes wobble { 25% { transform: rotate(-1.5deg); } 60% { transform: rotate(1.2deg); } }
   }
   .provider { padding: clamp(1rem, 2.2vw, 1.5rem); }
   .provider + .provider { border-top: 1px solid var(--c-line); }
