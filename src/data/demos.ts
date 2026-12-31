@@ -17,9 +17,9 @@ export const demos: Record<string, { what: string; lead: string; note: string; w
   },
   "inference-platform": {
     what: "model serving on Kubernetes",
-    lead: "A language model needs a GPU, and a GPU costs money even when nobody is asking. This is how the platform gets from zero GPUs to three and back without losing a request.",
+    lead: "A language model needs a GPU, and a GPU costs money even when nobody is asking. This is how the platform gets from zero GPUs to three and back while the requests wait.",
     note: "The scaling rules are the ones in the repository, five times faster and simplified: 4 requests per copy, 3 copies at most, 45 quiet seconds before the last one goes.",
-    wrong: { title: "Where it falls short", text: "The GPUs are mock devices and the model is a simulator. That proves the queue, the scaling and the scheduling. It says nothing about speed, GPU memory or how good an answer is.", link: "Read what is missing", url: "https://github.com/Mampiz/inference-platform/blob/main/docs/CONFORMANCE.md" },
+    wrong: { title: "Where it falls short", text: "It does not always work. On 30 December, two of four CI runs lost requests: 2 of the 40 in one, all of them in the other. I am still looking for the cause. Also, the GPUs are mock devices and the model is a simulator, so nothing here is about speed.", link: "See the runs", url: "https://github.com/Mampiz/inference-platform/actions/workflows/e2e.yml" },
   },
   "idp-backstage": {
     what: "an internal developer platform",
@@ -37,7 +37,7 @@ export const demos: Record<string, { what: string; lead: string; note: string; w
     what: "a concurrent proxy in Go",
     lead: "Start the traffic, then click OpenAI to take it down. Anthropic answers instead, and after five failures in a row the switch opens and the gateway stops asking.",
     note: "The circuit breaker and the failover order are ported from the Go code. The 30 second pause is cut to 8, and no real provider is called.",
-    wrong: { title: "What went wrong", text: "The Redis in the chart wore the same labels as the gateway, so the disruption budget counted it as one more replica. Draining a node could have evicted every gateway at once. The fix is on main, waiting for the next chart.", link: "Read the changelog", url: "https://github.com/Mampiz/llm-gateway/blob/main/CHANGELOG.md" },
+    wrong: { title: "What went wrong", text: "The Redis in the chart wore the same labels as the gateway, so the disruption budget counted it as one more replica. Draining a node could have evicted every gateway at once. Version 1.0.2 fixed it.", link: "Read the changelog", url: "https://github.com/Mampiz/llm-gateway/blob/main/CHANGELOG.md" },
   },
   birdvision: {
     what: "my final degree project",

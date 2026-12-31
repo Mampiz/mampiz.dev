@@ -20,7 +20,7 @@ export const skills = [
 export const lines: Record<string, string> = {
   "webapp-operator": "Kubernetes operator in Go. One resource becomes a Deployment, Service, autoscaler and disruption budget, and stays that way. 50 ms p95 to reconcile 250 objects.",
   "platform-infra": "Terraform and Argo CD for a whole platform: eleven applications from an empty cluster in five minutes or less. Tested on kind in CI, not yet on AWS.",
-  "inference-platform": "Model serving that scales from zero on Kubernetes: 40 requests with nothing running, 40 answered. Mock GPUs and a simulated model.",
+  "inference-platform": "Model serving that scales from zero on Kubernetes and queues requests until a GPU is ready. Mock GPUs and a simulated model.",
   "idp-backstage": "Internal developer platform. One Backstage form creates a repository with CI and a running service.",
   "provenance-gate": "Admission control that ties a workload to the build that produced it. 0.6 ms p50 with a warm cache, SLSA level 3 builds.",
   "llm-gateway": "Concurrent Go proxy in front of several model providers, with streaming, failover, rate limits, caching and metrics.",

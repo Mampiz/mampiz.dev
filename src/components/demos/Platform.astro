@@ -23,11 +23,11 @@ const files = [
   </div>
   <div class="yard-map">
     <section data-spot="github">
-      <h4>GitHub <span data-tag>empty</span></h4>
+      <p class="spot-name">GitHub <span data-tag>empty</span></p>
       <ul class="files">{files.map(([f, why]) => <li><code>{f}</code><span>{why}</span></li>)}</ul>
     </section>
     <section data-spot="cluster">
-      <h4>Kubernetes <span data-tag>empty</span></h4>
+      <p class="spot-name">Kubernetes <span data-tag>empty</span></p>
       <ul class="files">
         <li><code>WebApp</code><span>one short resource, sent by the platform</span></li>
         <li><code>Deployment</code><span>made from it by webapp-operator</span></li>
@@ -36,7 +36,7 @@ const files = [
       <label class="check"><input type="checkbox" name="down" /> Pretend it is down</label>
     </section>
     <section data-spot="catalog">
-      <h4>Catalog <span data-tag>empty</span></h4>
+      <p class="spot-name">Catalog <span data-tag>empty</span></p>
       <ul class="files"><li><code data-entry>shop-api</code><span>a page with its owner, its docs and what is running right now</span></li></ul>
     </section>
   </div>
@@ -45,13 +45,13 @@ const files = [
 <style is:global>
   .yard-map { display: grid; gap: 0.8rem; padding: clamp(1rem, 2.2vw, 1.5rem); border-top: 1px solid var(--c-line); background: var(--c-surface-2); }
   .yard-map section { position: relative; min-width: 0; padding: 0.75rem 0.9rem; border: 1.5px dashed var(--c-mute); border-radius: 6px; background: var(--c-surface); }
-  .yard-map h4 { display: flex; justify-content: space-between; gap: 1rem; font-weight: 650; }
-  .yard-map h4 span { font-size: 0.875rem; font-weight: 500; color: var(--c-mute); }
+  .yard-map .spot-name { display: flex; justify-content: space-between; gap: 1rem; font-weight: 650; }
+  .yard-map .spot-name span { font-size: 0.875rem; font-weight: 500; color: var(--c-mute); }
   .yard-map .is-now { border: 1.5px solid var(--c-text); box-shadow: 0 0 0 3px var(--c-accent); }
   .yard-map .is-done { border: 1.5px solid var(--c-text); }
-  .yard-map .is-done h4 span { color: var(--c-ok); font-weight: 600; }
+  .yard-map .is-done .spot-name span { color: var(--c-ok); font-weight: 600; }
   .yard-map .is-bad { border: 1.5px solid var(--c-bad); }
-  .yard-map .is-bad h4 span { color: var(--c-bad); font-weight: 600; }
+  .yard-map .is-bad .spot-name span { color: var(--c-bad); font-weight: 600; }
   .files { display: grid; gap: 0.45rem; margin-top: 0.6rem; font-size: 0.875rem; line-height: 1.35; }
   .files li { position: relative; padding-left: 1.2rem; opacity: 0.5; }
   .files li::before { content: ""; position: absolute; left: 0; top: 0.28rem; width: 0.65rem; height: 0.65rem; border: 1.5px dashed var(--c-mute); border-radius: 2px; }

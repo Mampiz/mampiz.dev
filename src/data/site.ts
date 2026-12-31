@@ -120,13 +120,13 @@ export const projects: Project[] = [
       "The repository checks itself against the CNCF list for AI workloads on Kubernetes, requirement by requirement, and says which ones are still missing.",
     ],
     metrics: [
-      { value: "40 of 40", label: "requests answered, sent with nothing running" },
+      { value: "40 of 40", label: "requests answered in a good run, sent with nothing running" },
       { value: "21.3 s", label: "until the first answer, 10 of them loading the simulated model" },
       { value: "0 GPUs", label: "held once the traffic stops" },
     ],
     stack: ["Gateway API", "llm-d", "KEDA", "Kueue", "Dynamic Resource Allocation", "Argo CD", "Prometheus", "kind"],
     media: [
-      { src: "inference-verify.gif", alt: "Terminal recording: GPU claims, API keys, scale to zero, 40 of 40 requests answered and gang scheduling all pass", caption: "every claim, checked in CI. The waits are shortened" },
+      { src: "inference-verify.gif", alt: "Terminal recording: GPU claims, API keys, scale to zero, 40 of 40 requests answered and gang scheduling all pass", caption: "a run where every check passes. The waits are shortened" },
     ],
     repo: "https://github.com/Mampiz/inference-platform",
   },
@@ -227,13 +227,13 @@ export const projects: Project[] = [
     kicker: "Concurrent Go proxy",
     headline: "One OpenAI-shaped endpoint, every provider behind it.",
     year: "2026",
-    status: "v1.0.1",
+    status: "v1.0.2",
     body: [
       "An application that talks to OpenAI directly is married to OpenAI: its key sits in that application's config, its retries are that application's problem, and nobody can say what it costs. Six applications means six of each. The gateway takes it over. One endpoint, one set of revocable keys, and the messy parts written once: routing by model prefix, streaming, failover, a rate limiter shared across replicas, caching and metrics. Any OpenAI client works unchanged by pointing its base URL at it.",
       "Each vendor speaks its own dialect, so every provider package owns its translation and none of that vocabulary escapes it, a rule Go turns into a compile error rather than a convention. The parts worth arguing about are the failure paths: only retryable errors fail over, backoff is jittered so a thousand clients do not retry in unison, a circuit breaker pulls a bad provider out and lets exactly one probe decide when it is back, and identical concurrent requests collapse into a single upstream call. It builds and tests itself offline against a fake upstream that speaks both dialects and misbehaves on request.",
     ],
     metrics: [
-      { value: "v1.0.1", label: "released, with SBOM and provenance" },
+      { value: "v1.0.2", label: "released, with SBOM and provenance" },
       { value: "49", label: "smoke checks, no API key needed" },
       { value: "scratch", label: "base image: no shell, no libc" },
     ],

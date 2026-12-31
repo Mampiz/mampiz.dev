@@ -7,6 +7,7 @@ import Console from "../components/Console.astro";
 import Receipt from "../components/Receipt.astro";
 import Route from "../components/Route.astro";
 import { richText } from "../lib/text";
+import Together from "../components/Together.astro";
 import City from "../components/City.astro";
 import Project from "../components/Project.astro";
 import Operator from "../components/demos/Operator.astro";
@@ -88,9 +89,10 @@ const demo = {
       <div class="shell pb-14">
         <h2 id="work-title" class="title">Seven projects you can break from here</h2>
         <p class="mt-5 max-w-[40rem] text-dim">
-          Next to each one there is a small working model of the part I found most interesting.
-          Press things. The full code is on GitHub.
+          Six of them are parts of the same thing: a platform where a developer asks for a service
+          and gets it running. Next to each one there is a small working model. Press things.
         </p>
+        <Together />
       </div>
       {projects.map((p) => {
         const Demo = demo[p.slug];

@@ -1,0 +1,42 @@
+---
+/** How the projects fit together: what is inside what. The boxes are links to each one. */
+const inside = [
+  ["idp-backstage", "The form a developer fills in. It asks webapp-operator for each service"],
+  ["webapp-operator", "Turns that request into a running service, and repairs it"],
+  ["provenance-gate", "Refuses an image that was not built where it should have been"],
+  ["llm-gateway", "One address for every language model"],
+];
+---
+
+<div class="together">
+  <div class="frame">
+    <a class="cell" href="#platform-infra"><b>platform-infra</b><span>Builds the cluster and installs the four below</span></a>
+    <div class="inner">
+      {inside.map(([slug, what]) => <a class="cell" href={`#${slug}`}><b>{slug}</b><span>{what}</span></a>)}
+    </div>
+  </div>
+  <div class="aside">
+    <div class="frame">
+      <a class="cell" href="#inference-platform"><b>inference-platform</b><span>Runs the language models themselves. Its clients come in through llm-gateway</span></a>
+    </div>
+    <div class="frame">
+      <a class="cell" href="#birdvision"><b>BirdVision</b><span>On its own: my final degree project, computer vision for birds</span></a>
+    </div>
+  </div>
+</div>
+
+<style>
+  .together { display: grid; gap: 0.9rem; margin-top: 2.25rem; }
+  .frame { border: 1.5px solid var(--c-text); border-radius: 10px; background: var(--c-surface); padding: 0.4rem; }
+  .inner { display: grid; gap: 0.4rem; margin-top: 0.2rem; }
+  .cell { display: block; padding: 0.75rem 0.95rem; border-radius: 6px; line-height: 1.4; }
+  .inner .cell { background: var(--c-accent-soft); }
+  .cell b { display: block; font-weight: 650; }
+  .cell span { color: var(--c-dim); font-size: 0.9375rem; }
+  .cell:hover { background: var(--c-accent); color: var(--c-accent-ink); }
+  .cell:hover span { color: inherit; }
+  .aside { display: grid; gap: 0.9rem; align-content: stretch; }
+  .aside .frame { display: grid; }
+  @media (min-width: 560px) { .inner { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 960px) { .together { grid-template-columns: 2fr 1fr; } }
+</style>
