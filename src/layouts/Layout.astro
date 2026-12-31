@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import { experience, person } from "../data/site";
 import { asset } from "../lib/url";
+import archivo from "../fonts/archivo.woff2?url";
 
 interface Props {
   title?: string;
@@ -37,12 +38,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? "https://example.com
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#ffe27a" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;500&display=swap"
-    />
+    <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin />
 
     <script is:inline>
       // Runs before first paint. The light follows the clock in Barcelona, with

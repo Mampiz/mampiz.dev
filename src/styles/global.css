@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+/* Both families are served from here, so no visit is reported to anybody else. */
+@font-face {
+  font-family: "Archivo";
+  font-weight: 400 800;
+  font-stretch: 100% 125%;
+  font-display: swap;
+  src: url("../fonts/archivo.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/jetbrains-mono.woff2") format("woff2");
+}
+
 /* ---------------------------------------------------------------------------
    Tokens. Black, yellow and white, the colours of a Barcelona taxi. By day the
    city stands on yellow and the page is white; by night everything is black and
